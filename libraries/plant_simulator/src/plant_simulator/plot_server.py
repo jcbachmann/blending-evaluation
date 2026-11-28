@@ -20,8 +20,8 @@ if TYPE_CHECKING:
 
 
 def create_live_graphs(source, palette, columns):
-    p_live_q = figure(  # type: ignore[call-arg]  # possible bug: plot_height was removed in Bokeh 3 (now height); the other options are not in the figure stub
-        plot_height=300,
+    p_live_q = figure(  # type: ignore[call-arg]  # the figure stub misses the figure options
+        height=300,
         tools="xpan,xwheel_zoom,reset",
         x_axis_type=None,
         y_axis_label="Quality",
@@ -35,7 +35,7 @@ def create_live_graphs(source, palette, columns):
     i = 0
     for col in columns:
         if " quality" in col:
-            p_live_q.line(x="time", y=col, source=source, color=palette[i], legend=col.replace(" quality", ""))
+            p_live_q.line(x="time", y=col, source=source, color=palette[i], legend_label=col.replace(" quality", ""))
             i += 1
     p_live_q.legend.location = "bottom_left"
     p_live_q.legend.orientation = "horizontal"
@@ -48,8 +48,8 @@ def create_live_graphs(source, palette, columns):
     p_live_q.y_range = Range1d(start=0.25, end=0.37)
 
     # Live tph graph
-    p_live_tph = figure(  # type: ignore[call-arg]  # possible bug: plot_height was removed in Bokeh 3 (now height); the other options are not in the figure stub
-        plot_height=250,
+    p_live_tph = figure(  # type: ignore[call-arg]  # the figure stub misses the figure options
+        height=250,
         x_range=p_live_q.x_range,
         tools="xpan,xwheel_zoom,reset",
         x_axis_type="datetime",
@@ -66,8 +66,8 @@ def create_live_graphs(source, palette, columns):
 
 
 def create_stats_graphs(source, palette, p_reference, columns):
-    p_stats_q = figure(  # type: ignore[call-arg]  # possible bug: plot_height was removed in Bokeh 3 (now height); the other options are not in the figure stub
-        plot_height=300,
+    p_stats_q = figure(  # type: ignore[call-arg]  # the figure stub misses the figure options
+        height=300,
         x_range=p_reference.x_range,
         tools="xpan,xwheel_zoom,reset",
         x_axis_type=None,
@@ -81,7 +81,7 @@ def create_stats_graphs(source, palette, p_reference, columns):
             p_stats_q.line(x="time", y=f"{col} max", source=source, color=palette[i])
             p_stats_q.line(x="time", y=f"{col} std_low", source=source, color=palette[i], line_width=2)
             p_stats_q.line(x="time", y=f"{col} std_high", source=source, color=palette[i], line_width=2)
-            p_stats_q.line(x="time", y=f"{col} average", source=source, color=palette[i], legend=col.replace(" quality", ""), line_width=3)
+            p_stats_q.line(x="time", y=f"{col} average", source=source, color=palette[i], legend_label=col.replace(" quality", ""), line_width=3)
             i += 1
     p_stats_q.legend.location = "bottom_left"
     p_stats_q.legend.orientation = "horizontal"
@@ -94,8 +94,8 @@ def create_stats_graphs(source, palette, p_reference, columns):
     p_stats_q.y_range = Range1d(start=0.25, end=0.37)
 
     # Stats tph graph
-    p_stats_tph = figure(  # type: ignore[call-arg]  # possible bug: plot_height was removed in Bokeh 3 (now height); the other options are not in the figure stub
-        plot_height=250,
+    p_stats_tph = figure(  # type: ignore[call-arg]  # the figure stub misses the figure options
+        height=250,
         x_range=p_reference.x_range,
         tools="xpan,xwheel_zoom,reset",
         x_axis_type="datetime",
@@ -159,7 +159,7 @@ class PlotServer:
         p_live_q, p_live_tph = create_live_graphs(live_source, palette, self.columns)
         # p_stats_q, p_stats_tph = create_stats_graphs(stats_source, palette, p_live_q, self.columns)
         doc.add_root(
-            gridplot(  # type: ignore[call-overload]  # possible bug: plot_width was removed from gridplot in Bokeh 3 (now width)
+            gridplot(
                 [
                     [p_live_q],
                     [p_live_tph],
@@ -167,7 +167,7 @@ class PlotServer:
                     # [p_stats_tph]
                 ],
                 toolbar_location="left",
-                plot_width=1000,
+                width=1000,
             )
         )
 

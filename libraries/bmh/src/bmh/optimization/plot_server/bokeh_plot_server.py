@@ -48,10 +48,10 @@ class BokehPlotServer(PlotServer):
 
         palette = Category10[10]
 
-        scatter_fig = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
+        scatter_fig = figure(  # type: ignore[call-arg]  # the figure stub misses the figure options
             title="Solutions",
-            plot_width=750,
-            plot_height=750,
+            width=750,
+            height=750,
             x_axis_label="f1 Homogenization Effect",
             y_axis_label="f2 Volume StDev",
             tools="pan,wheel_zoom,reset,hover,tap",
@@ -114,10 +114,10 @@ class BokehPlotServer(PlotServer):
 
         path_x_range = Range1d(start=0)
         path_y_range = Range1d(start=0)
-        path_fig = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
+        path_fig = figure(  # type: ignore[call-arg]  # the figure stub misses the figure options
             title="Deposition",
-            plot_width=750,
-            plot_height=400,
+            width=750,
+            height=400,
             tools="pan,wheel_zoom,reset,hover",
             x_axis_label="Timestamp",
             y_axis_label="Position",
@@ -132,10 +132,10 @@ class BokehPlotServer(PlotServer):
         path_fig.legend.location = "top_right"
 
         material_input_x_range = Range1d(start=0)
-        material_input_fig = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
+        material_input_fig = figure(  # type: ignore[call-arg]  # the figure stub misses the figure options
             title="Material Input",
-            plot_width=750,
-            plot_height=400,
+            width=750,
+            height=400,
             tools="pan,wheel_zoom,reset,hover",
             x_axis_label="Timestamp",
             y_axis_label="Parameter",
@@ -152,10 +152,10 @@ class BokehPlotServer(PlotServer):
             )
         material_input_fig.legend.location = "top_right"
 
-        material_input_fig_volume = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
+        material_input_fig_volume = figure(  # type: ignore[call-arg]  # the figure stub misses the figure options
             title="Material Input Tonnage",
-            plot_width=750,
-            plot_height=400,
+            width=750,
+            height=400,
             tools="pan,wheel_zoom,reset,hover",
             x_axis_label="Timestamp",
             y_axis_label="tph",
@@ -166,10 +166,10 @@ class BokehPlotServer(PlotServer):
         material_input_fig_volume.line(x="timestamp", y="tonnage", source=material_input_source, color="black")
 
         material_output_x_range = Range1d(start=0)
-        material_output_fig = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
+        material_output_fig = figure(  # type: ignore[call-arg]  # the figure stub misses the figure options
             title="Material Output",
-            plot_width=750,
-            plot_height=400,
+            width=750,
+            height=400,
             tools="pan,wheel_zoom,reset,hover",
             x_axis_label="Timestamp",
             y_axis_label="Parameter",
@@ -200,10 +200,10 @@ class BokehPlotServer(PlotServer):
             )
         material_output_fig.legend.location = "top_right"
 
-        material_output_fig_volume = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
+        material_output_fig_volume = figure(  # type: ignore[call-arg]  # the figure stub misses the figure options
             title="Material Output Tonnage",
-            plot_width=750,
-            plot_height=400,
+            width=750,
+            height=400,
             tools="pan,wheel_zoom,reset,hover",
             x_axis_label="Timestamp",
             y_axis_label="tph",
