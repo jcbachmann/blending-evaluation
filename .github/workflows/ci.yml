@@ -71,13 +71,18 @@ jobs:
         run: uv build --all
 
   test:
-    name: Test on ${{ matrix.os }} (Pytest)
+    name: Test on ${{ matrix.os }}${{ matrix.python && format(' with Python {0}', matrix.python) || '' }} (Pytest)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-15-intel, macos-latest]
+        # every platform tests the oldest supported Python from .python-version; the newest one, for which wheels are published too,
+        # is tested on Linux
+        include:
+          - os: ubuntu-latest
+            python: "3.14"
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,6 +92,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
+          python-version: ${{ matrix.python }}
           python-version-file: ".python-version"
 
       - name: Install uv
@@ -95,7 +101,10 @@ jobs:
           enable-cache: true
 
       - name: Install dependencies
-        run: uv sync --locked --all-extras --dev
+        shell: bash
+        env:
+          PYTHON_VERSION: ${{ matrix.python }}
+        run: uv sync --locked --all-extras --dev ${PYTHON_VERSION:+--python "$PYTHON_VERSION"}
 
       - name: Run tests with coverage
         run: uv run --no-sync pytest --cov --cov-branch --cov-report=xml
