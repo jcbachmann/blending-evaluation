@@ -1,6 +1,6 @@
 # Blending Evaluation
 
-[![CI](https://img.shields.io/github/actions/workflow/status/jcbachmann/blending-evaluation/ci.yml?branch=master&label=CI)](https://github.com/jcbachmann/blending-evaluation/actions/workflows/ci.yml)
+[![CI](https://github.com/jcbachmann/blending-evaluation/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/jcbachmann/blending-evaluation/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/jcbachmann/blending-evaluation/graph/badge.svg)](https://codecov.io/gh/jcbachmann/blending-evaluation)
 [![PyPI version](https://img.shields.io/pypi/v/bmh)](https://pypi.org/project/bmh/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
