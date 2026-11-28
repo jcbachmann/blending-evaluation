@@ -1,9 +1,9 @@
 """
 Python reference implementation of the lattice simulator.
 
-LatticeSimulator ports the hexsim proof of concept (Code/hexsim/sim.py) close to its original and unoptimized: particles on a hexagonal
-close-packed (hcp) lattice come to rest when all three lattice sites below them are filled, the lattice is compressed vertically to reach
-a given angle of repose. BlendingSimulatorLatticeLib of BlendingSimulator implements the same rules in C++ and is tested against it.
+LatticeSimulator implements the lattice rules directly and unoptimized: particles on a lattice of hexagonal close packing (HCP) come to rest
+when all three lattice sites below them are filled, the lattice is compressed vertically to reach a given angle of repose.
+BlendingSimulatorLatticeLib of BlendingSimulator implements the same rules in C++ and is tested against it.
 
 It implements the BlendingSimulator interface of bmh. Reclaiming follows the C++ library: a particle whose base is at height y above
 ground position x is reclaimed at position x - y / tan(reclaim angle), positions are clamped to the bed. Its volume is spread over its
@@ -122,12 +122,12 @@ class ParticleSimulator(BlendingSimulator):
 
 class LatticeSimulator(ParticleSimulator):
     """
-    Port of hexsim: spheres on a hexagonal close-packed (hcp) lattice, layers of triangular lattices stacked ABAB.
+    Spheres on a hexagonal close-packed (HCP) lattice, layers of triangular lattices stacked ABAB.
 
-    Lattice coordinates (xi, yi, zi) are chosen by hexsim such that (xi, yi - 1, zi) is always one of the three sites below, so filled
-    sites form contiguous columns and a height per (xi, zi) describes the pile. Differences to hexsim: the bed is a rectangle in the world,
-    distances are measured in the world instead of in mixed lattice units, and the face-centered cubic (fcc) variant is left out because
-    its supports all lie towards +x and +z, which makes its piles lean.
+    Lattice coordinates (xi, yi, zi) are chosen such that (xi, yi - 1, zi) is always one of the three sites below, so filled sites form
+    contiguous columns and a height per (xi, zi) describes the pile. The bed is a rectangle in the world, distances are measured in the
+    world instead of in mixed lattice units, and there is no face-centered cubic (fcc) variant: its supports all lie towards +x and +z,
+    which makes its piles lean.
 
     The resting rule only depends on which sites are filled, so compressing the lattice vertically keeps every pile and scales the tangent
     of all slopes by the same factor. Piles of the uncompressed lattice are hexagonal pyramids with the volume of a cone of

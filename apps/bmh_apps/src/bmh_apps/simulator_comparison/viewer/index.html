@@ -1,10 +1,8 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stockpile Simulator Comparison</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: control strip, then a 3D viewport beside a fact sheet, then a grid of comparison charts and the metrics table. */
 :root {
@@ -12,7 +10,7 @@
   --surface: #fcfcfb;
   --ink: #0f1419;
   --ink-2: #4c5560;
-  --muted: #7d858f;
+  --muted: #656d77;
   --grid: #e3e5e8;
   --axis: #c2c7cd;
   --line: rgba(15, 20, 25, 0.12);
@@ -21,9 +19,10 @@
   --terrain: #b9b2a6;
   --chip: #eceef1;
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #4a3aa7; --s8: #e34948;
-  --display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
-  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* System fonts only: the page loads nothing from third parties */
+  --display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -43,6 +42,9 @@
 body { background: var(--page); color: var(--ink); font-family: var(--body); font-size: 14px; line-height: 1.5; }
 .wrap { max-width: 1320px; margin: 0 auto; padding-inline: 20px; padding-block: 20px 48px; display: grid; gap: 18px; }
 header { display: grid; gap: 4px; }
+.back { font-size: 13px; color: var(--accent); text-decoration: none; justify-self: start; }
+.back:hover { text-decoration: underline; }
+.back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 h1 { font-family: var(--display); font-weight: 600; font-size: 30px; letter-spacing: 0.01em; margin: 0; text-wrap: balance; }
 h2 { font-family: var(--display); font-weight: 600; font-size: 19px; margin: 0; letter-spacing: 0.01em; }
 .lede { color: var(--ink-2); max-width: 75ch; margin: 0; }
@@ -60,6 +62,7 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 19px; margin: 0; 
 .swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
 
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; }
+.view { position: relative; min-width: 0; }
 .viewport { position: relative; background: var(--viewport); border-radius: 10px; overflow: hidden; min-height: 460px; aspect-ratio: 16 / 9; max-width: 100%; }
 .viewport canvas { display: block; width: 100%; height: 100%; }
 [hidden] { display: none !important; }
@@ -86,7 +89,7 @@ dt { color: var(--muted); font-size: 12.5px; }
 dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
 
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 10px; display: grid; gap: 6px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 10px; display: grid; gap: 6px; align-content: start; min-width: 0; }
 .card .sub { color: var(--muted); font-size: 12.5px; margin: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -105,7 +108,7 @@ dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeri
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
 th:first-child, td:first-child { text-align: left; }
-thead th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+thead th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: 0.02em; }
 td button { font: inherit; font-family: var(--mono); background: none; border: 0; color: var(--ink); cursor: pointer; padding: 2px 4px; border-radius: 4px; }
 td button:hover { background: var(--chip); }
 td.current button { outline: 1.5px solid var(--ink-2); }
@@ -119,21 +122,24 @@ td .na { color: var(--muted); }
 @media (max-width: 960px) {
   .stage, .charts, .notes { grid-template-columns: minmax(0, 1fr); }
   .viewport { min-height: 320px; }
+  /* On narrow screens the controls sit below the 3D view instead of covering it */
+  .overlay { position: static; margin-top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
 </style>
 
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three": "./vendor/three.module.min.js",
+  "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js"
 } }
 </script>
 
 <div class="wrap">
   <header>
+    <a class="back" href="../index.html">← Documentation</a>
     <h1>Stockpile Simulator Comparison</h1>
-    <p class="lede">Seven ways to simulate stacking and reclaiming, run on the same bed: 60 m long, 20 m deep, built up to an ideal 10 m pile. Material quality rises linearly from 0 to 1 over the deposition time, so color shows the order in which material arrived. Reclaiming cuts at 45° from x = 0 towards x = 60 m in 1 m slices. The time slider shows the stockpile at any moment of the stacking.</p>
+    <p class="lede">Five simulators and two models without stockpile geometry, stacking and reclaiming on the same bed: 60 m long, 20 m deep, built up to an ideal 10 m pile. Material quality rises linearly from 0 to 1 over the deposition time, so color shows the order in which material arrived. Reclaiming cuts at 45° from x = 0 towards x = 60 m in 1 m slices. The time slider shows the stockpile at any moment of the stacking.</p>
   </header>
 
   <div class="controls" role="group" aria-label="Run selection">
@@ -144,10 +150,12 @@ td .na { color: var(--muted); }
   </div>
 
   <section class="stage">
-    <div class="viewport" id="viewport">
-      <canvas id="scene" aria-label="3D view of the simulated stockpile"></canvas>
-      <div class="empty" id="empty" hidden><p id="empty-text"></p></div>
-      <div class="loading" id="loading" hidden>Loading…</div>
+    <div class="view">
+      <div class="viewport" id="viewport">
+        <canvas id="scene" aria-label="3D view of the simulated stockpile"></canvas>
+        <div class="empty" id="empty" hidden><p id="empty-text"></p></div>
+        <div class="loading" id="loading" hidden>Loading…</div>
+      </div>
       <div class="overlay">
         <div class="timeline">
           <button type="button" id="play" aria-label="Play the stacking process">Play</button>
@@ -181,7 +189,7 @@ td .na { color: var(--muted); }
     </div>
     <div class="card">
       <h2>Output: reclaimed volume</h2>
-      <p class="sub">Volume per 1 m slice of the selected method against the ideal stockpile (chevron only)</p>
+      <p class="sub">Volume per 1 m slice of the selected method against the ideal stockpile (Chevron only)</p>
       <div class="legend" id="lg-volume"></div>
       <div class="chart" id="c-volume"></div>
     </div>
@@ -222,21 +230,23 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const METHOD_ORDER = ['mathematical', 'smooth', 'cone', 'formula', 'fast', 'hcp', 'detailed'];
-// Series colors by method, the same in every chart, the table and the controls
-const METHOD_COLORS = { mathematical: '--s1', smooth: '--s2', fast: '--s3', hcp: '--s4', detailed: '--s5', cone: '--s6', formula: '--s7' };
+// Series colors by method, the same in every chart, the table and the controls: the five simulators in the slots of the figures on the
+// documentation site, the two models without geometry in two further slots
+const METHOD_COLORS = { fast: '--s1', hcp: '--s2', cone: '--s3', formula: '--s4', detailed: '--s5', mathematical: '--s7', smooth: '--s6' };
 // Methods without particles whose height grid follows the particle size
 const GRID_METHODS = ['cone', 'formula'];
 const RESOLUTION_LABELS = { low: '2 m', mid: '1 m', high: '0.5 m', 'very-high': '0.25 m' };
 const RAMP = ['#cde2fb', '#b7d3f6', '#9ec5f4', '#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5cab', '#184f95', '#104281', '#0d366b'];
 const METRICS = {
   F1: { label: 'F1 quality σ', fmt: v => v.toFixed(4), sub: 'F1: volume-weighted standard deviation of the reclaimed quality, lower is better blended.' },
-  F2: { label: 'F2 volume σ', fmt: v => v.toFixed(2), sub: 'F2: standard deviation of the slice volumes from the ideal stockpile in m³ (chevron patterns only).' },
+  F2: { label: 'F2 volume σ', fmt: v => v.toFixed(2), sub: 'F2: standard deviation of the slice volumes from the ideal stockpile in m³ (Chevron patterns only).' },
   angle: { label: 'Repose angle', fmt: v => v.toFixed(1) + '°', sub: 'Angle of repose of the cone with the same height and volume as the simulated cone, fitted between 20 % and 80 % of the peak height and shown for every deposition.' },
   ridge: { label: 'Ridge σ', fmt: v => v.toFixed(3) + ' m', sub: 'Ridge σ: standard deviation of the pile height along the core center line at the end of each layer, averaged over the layers. Zero means the ridge stays level like in an ideal stockpile.' },
-  runtime: { label: 'Runtime', fmt: v => v < 10 ? v.toFixed(2) + ' s' : v < 600 ? v.toFixed(0) + ' s' : (v / 60).toFixed(0) + ' min', sub: 'Wall-clock time of stacking and reclaiming including the height map snapshots for the time slider, on one core of the machine that generated the data, with other runs in parallel: a rough guide.' },
+  runtime: { label: 'Runtime', fmt: v => v < 10 ? v.toFixed(2) + ' s' : v < 600 ? v.toFixed(0) + ' s' : (v / 60).toFixed(0) + ' min', sub: idx => `Wall-clock time of stacking and reclaiming including the height map snapshots for the time slider, on the machine that generated the data with other runs in parallel: a rough guide. Every run takes one core, a detailed run ${detailedThreads(idx)}.` },
 };
 
-const state = { base: 'chevron-5', ends: '', resolution: 'mid', method: 'hcp', metric: 'F1', index: null, time: 1 };
+// Opens on the detailed simulation, the reference of the others, or on the cone simulation if the data has no detailed run there
+const state = { base: 'chevron-5', ends: '', resolution: 'mid', method: 'detailed', metric: 'F1', index: null, time: 1 };
 const LAYERED = ['chevron-5', 'chevron-25', 'chevron-100', 'chevron-500'];
 const patternId = () => state.base + (LAYERED.includes(state.base) && state.ends ? '-' + state.ends : '');
 Object.defineProperty(state, 'pattern', { get: patternId });
@@ -258,6 +268,12 @@ function fetchBin(path) {
     return bytes.buffer;
   }));
   return cache.get(path);
+}
+// Threads of the detailed runs, recorded with every run; older data only knows the default
+function detailedThreads(idx) {
+  const threads = [...new Set(idx.runs.filter(r => r.method === 'detailed').map(r => r.threads ?? idx.detailed_threads ?? 2))].sort((a, b) => a - b);
+  if (!threads.length) return `several threads (${idx.detailed_threads ?? 2} by default)`;
+  return threads.join(' or ') + (threads.length === 1 && threads[0] === 1 ? ' thread' : ' threads');
 }
 function findRun(pattern, resolution, method) {
   return state.index.runs.find(r => r.pattern === pattern && r.method === method && (r.resolution === null || r.resolution === resolution));
@@ -285,7 +301,7 @@ function renderControls() {
   const idx = state.index;
   segmented($('pattern'), Object.entries(idx.base_patterns), state.base, k => { state.base = k; update(); });
   segmented($('ends'), Object.entries(idx.end_variants), state.ends, k => { state.ends = k; update(); }, b => {
-    if (!LAYERED.includes(state.base)) { b.disabled = true; b.title = 'Only for chevrons with several layers'; }
+    if (!LAYERED.includes(state.base)) { b.disabled = true; b.title = 'Only for Chevrons with several layers'; }
   });
   segmented($('resolution'), Object.keys(idx.resolutions).map(k => [k, RESOLUTION_LABELS[k] || k]), state.resolution, k => { state.resolution = k; update(); });
   segmented($('method'), METHOD_ORDER.map(m => [m, shortName(m)]), state.method, k => { state.method = k; update(); }, (b, m) => {
@@ -295,7 +311,7 @@ function renderControls() {
   segmented($('metric'), Object.entries(METRICS).map(([k, v]) => [k, v.label]), state.metric, k => { state.metric = k; renderTable(); renderControls(); });
 }
 function shortName(m) {
-  return { mathematical: 'Mathematical', smooth: 'Smooth', cone: 'Cone', formula: 'Formula', fast: 'Fast', hcp: 'HCP lattice', detailed: 'Detailed' }[m];
+  return { mathematical: 'Mathematical', smooth: 'Smooth', cone: 'Cone', formula: 'Formula', fast: 'Fast', hcp: 'Lattice', detailed: 'Detailed' }[m];
 }
 
 /* ---------- 3D scene ---------- */
@@ -613,8 +629,17 @@ function niceTicks(min, max, count) {
   const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => span / s <= count) || 10 * mag;
   const ticks = [];
   for (let t = Math.ceil(min / step - 1e-9) * step; t <= max + 1e-9; t += step) ticks.push(+t.toFixed(10));
-  return ticks;
+  return { ticks, format: tickFormat(ticks, step) };
 }
+// All ticks of an axis get the number of decimals that the tick step needs, in thousands from 1000 on
+function tickFormat(ticks, step) {
+  const kilo = Math.max(...ticks.map(Math.abs)) >= 1000;
+  const s = kilo ? step / 1000 : step;
+  let d = 0;
+  while (d < 6 && Math.abs(s * 10 ** d - Math.round(s * 10 ** d)) > 1e-6 * Math.max(1, s * 10 ** d)) d++;
+  return v => kilo ? (v / 1000).toFixed(d) + 'k' : v.toFixed(d);
+}
+// Single values, as in the tooltips
 const fmtNum = v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.abs(v) >= 10 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(1) : v.toFixed(2);
 
 function lineChart(el, { series, xLabel, yLabel, height = 220, yMin = 0, yMax = null, xFmt = fmtNum, yFmt = fmtNum, unitX = '', unitY = '', marker = null }) {
@@ -632,13 +657,16 @@ function lineChart(el, { series, xLabel, yLabel, height = 220, yMin = 0, yMax = 
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('height', height);
   const add = (tag, attrs, parent = svg) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
-  for (const t of niceTicks(y0, y1, 4)) {
+  // Ticks are formatted by their step, the formats given are for the values in the tooltip
+  const yTicks = niceTicks(y0, y1, 4);
+  for (const t of yTicks.ticks) {
     add('line', { x1: m.l, x2: width - m.r, y1: Y(t), y2: Y(t), stroke: css('--grid'), 'stroke-width': 1 });
-    add('text', { x: m.l - 6, y: Y(t) + 3.5, 'text-anchor': 'end' }).textContent = yFmt(t);
+    add('text', { x: m.l - 6, y: Y(t) + 3.5, 'text-anchor': 'end' }).textContent = yTicks.format(t);
   }
   add('line', { x1: m.l, x2: width - m.r, y1: Y(y0), y2: Y(y0), stroke: css('--axis'), 'stroke-width': 1 });
-  for (const t of niceTicks(x0, x1, Math.max(3, Math.floor(width / 90)))) {
-    add('text', { x: X(t), y: height - m.b + 15, 'text-anchor': 'middle' }).textContent = xFmt(t);
+  const xTicks = niceTicks(x0, x1, Math.max(3, Math.floor(width / 90)));
+  for (const t of xTicks.ticks) {
+    add('text', { x: X(t), y: height - m.b + 15, 'text-anchor': 'middle' }).textContent = xTicks.format(t);
   }
   add('text', { x: width - m.r, y: height - 4, 'text-anchor': 'end', class: 'axis-title' }).textContent = xLabel;
   add('text', { x: 0, y: 11, class: 'axis-title', 'text-anchor': 'start' }).textContent = yLabel;
@@ -714,8 +742,8 @@ async function renderInputCharts() {
   const input = await fetchJson(`runs/${state.pattern}/input.json`);
   const hours = input.timestamp.map(t => t / 3600);
   const marker = state.time < 1 ? currentTime() / 3600 : null;
-  lineChart($('c-input-q'), { series: [{ name: 'Quality', color: css('--s1'), x: hours, y: input.quality }], xLabel: 'time in h', yLabel: 'quality', xFmt: v => v.toFixed(0), marker });
-  lineChart($('c-input-x'), { series: [{ name: 'Stacker x', color: css('--s1'), x: hours, y: input.x }], xLabel: 'time in h', yLabel: 'x in m', xFmt: v => v.toFixed(0), unitY: ' m', marker });
+  lineChart($('c-input-q'), { series: [{ name: 'Quality', color: css('--accent'), x: hours, y: input.quality }], xLabel: 'time in h', yLabel: 'quality', xFmt: v => v.toFixed(0), marker });
+  lineChart($('c-input-x'), { series: [{ name: 'Stacker x', color: css('--accent'), x: hours, y: input.x }], xLabel: 'time in h', yLabel: 'x in m', xFmt: v => v.toFixed(0), unitY: ' m', marker });
 }
 
 // Section of the finished pile, or the stored section of the latest snapshot (empty bed before the first one)
@@ -782,6 +810,7 @@ function renderFacts(run, data) {
   if (run) {
     const p = run.particles, mt = run.metrics;
     rows.push(['Runtime', METRICS.runtime.fmt(run.runtime)]);
+    if (state.method === 'detailed') rows.push(['Threads', String(run.threads ?? state.index.detailed_threads ?? 2)]);
     if (p) rows.push(['Particles', p.count.toLocaleString('en')], [p.shape === 'sphere' ? 'Sphere diameter' : 'Box edge', p.size.toFixed(3) + ' m']);
     if (data?.ppm3) rows.push(['Particles per m³', String(data.ppm3)]);
     // The grid cells along the bed of the cone and formula simulations: the particle size, adjusted to tile the bed
@@ -798,8 +827,8 @@ function renderFacts(run, data) {
     smooth: 'Spreads each increment along x with a Gaussian of σ = 5 m, then reclaims vertically. No stockpile geometry: the 3D view draws each slice as a 45° ridge. Independent of particle size.',
     cone: 'No particles: every drop forms a 45° cone over the pile on a height grid of about the particle size, its apex solved so that the shell holds the volume of the drop. Deterministic and exactly volume conserving; the 3D view shows the surface.',
     formula: 'The cone simulation reduced to the stacker line: with all drops on one line along the bed, every cross section follows in closed form from the cones of the drops, without a grid across the bed or in height. Needs a stacker that does not move across the bed; the 3D view shows the surface.',
-    fast: 'The production simulator through the Python library: cubes in columns of a square grid, each falls to a lower neighbor column until none is lower.',
-    hcp: 'Close-packed spheroids stacked ABAB (C++ lattice simulator). A particle rests only when all three sites below it are filled; piles are hexagonal pyramids, and the lattice is compressed vertically so that they hold the volume of a 45° cone (faces 46.4°, edges 42.3°).',
+    fast: 'The default simulator, through the Python library: cubes in columns of a square grid, each falls to a lower neighbor column until none is lower.',
+    hcp: 'Spheroids on a lattice of hexagonal close packing (HCP), layers stacked ABAB. A particle rests only when all three sites below it are filled; piles are hexagonal pyramids, and the lattice is compressed vertically so that they hold the volume of a 45° cone (faces 46.4°, edges 42.3°).',
     detailed: 'Discrete element method: spheres of slightly different sizes leave the stacker 1.5 m above the pile, collide, slide and roll (Hertz-Mindlin contacts, Coulomb friction, rolling resistance) until they come to rest; the angle of repose of about 45° follows from the rolling resistance.',
   };
   $('fact-note').textContent = notes[state.method];
@@ -810,7 +839,7 @@ function renderTable() {
   // The angle of repose is measured on the cone, whatever deposition is selected
   const pattern = state.metric === 'angle' ? 'cone' : state.pattern;
   $('table-title').textContent = `All runs: ${idx.patterns[pattern]}`;
-  $('table-sub').textContent = metric.sub + ' Select a value to show that run.';
+  $('table-sub').textContent = (typeof metric.sub === 'function' ? metric.sub(idx) : metric.sub) + ' Select a value to show that run.';
   const table = $('table');
   table.replaceChildren();
   const head = table.createTHead().insertRow();
@@ -840,8 +869,8 @@ function renderTable() {
 async function renderNotes() {
   const el = $('notes');
   el.replaceChildren();
-  const notes = await fetchJson('notes.json').catch(() => []);
-  for (const block of notes) {
+  const notes = await fetchJson('notes.json').catch(() => ({ blocks: [] }));
+  for (const block of notes.blocks) {
     const card = document.createElement('div'); card.className = 'card';
     const h = document.createElement('h2'); h.textContent = block.title; card.append(h);
     const ul = document.createElement('ul');
@@ -850,7 +879,11 @@ async function renderNotes() {
       if (item.lead) { const s = document.createElement('strong'); s.textContent = item.lead + ' '; li.append(s); }
       li.append(document.createTextNode(item.text)); ul.append(li);
     }
-    card.append(ul); el.append(card);
+    card.append(ul);
+    if (block.findings && notes.simulator_version) {
+      const p = document.createElement('p'); p.className = 'sub'; p.textContent = `Checked against the runs of simulator release ${notes.simulator_version}.`; card.append(p);
+    }
+    el.append(card);
   }
 }
 
@@ -880,6 +913,7 @@ new MutationObserver(retheme).observe(document.documentElement, { attributes: tr
 
 fetchJson('index.json').then(index => {
   state.index = index;
+  if (!findRun(state.pattern, state.resolution, state.method)) state.method = 'cone';
   buildBed();
   renderNotes();
   update();

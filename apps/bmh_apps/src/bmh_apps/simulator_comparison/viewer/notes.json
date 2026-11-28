@@ -1,72 +1,77 @@
-[
-  {
-    "title": "What the comparison shows",
-    "items": [
-      {
-        "lead": "The angle of repose holds at fine resolutions.",
-        "text": "Measured as the cone of the same height and volume, Cone, Formula, Fast and HCP reach 44.7° to 45.0° with 0.25 m particles. With 2 m particles, a pile only five particles high, the surface methods keep 40.9° to 42.1° and the particle methods drop to 37.7° to 37.9°. The HCP lattice natively builds hexagonal pyramids (faces 62.1°, edges 58.5°, the volume of a 60.9° cone) and is compressed to hold the volume of a 45° cone."
-      },
-      {
-        "lead": "Stops at every turning point keep the ridge level.",
-        "text": "With the derived stops the ridge varies by only 0.02 to 0.08 m along the core at 0.25 m in Fast and HCP and by less than 0.05 m in Cone and Formula, and F2 of Fast and HCP stays at 1.2 to 3.1 m³ for 5 to 500 layers, about as low as for one layer with its start cone (1.1 to 2.4 m³). Play the stacking and watch the long section stay flat after every layer."
-      },
-      {
-        "lead": "Shrinking turning points blend better.",
-        "text": "With turning points that move inwards as the pile grows, F1 of the geometric methods at 0.25 m is 0.037 to 0.050 instead of 0.064 to 0.074 with fixed ones, and the detailed simulation at 1 m agrees (0.046 to 0.050 against 0.061 to 0.073), because the end cones are built while travelling over the longer early cores instead of while standing."
-      },
-      {
-        "lead": "The ends dominate F1.",
-        "text": "For 5 layers and more, the reclaimed quality between x = 15 m and 45 m varies by only 0.003 to 0.008 (standard deviation over the slices), and beyond 25 layers F1 at 0.25 m changes by at most 0.002. The linear quality trend of this input is easy to blend; more layers would mainly pay off for fluctuating inputs."
-      },
-      {
-        "lead": "The closed form models miss the geometry.",
-        "text": "Mathematical and Smooth have no stockpile geometry. With fixed turning points their F1 is 1.8 to 2.5 (Mathematical) and 3.1 to 3.6 (Smooth) times lower than that of the geometric methods at 0.25 m, with shrinking ones Mathematical's is 1.8 to 3.0 times higher. Every stop lands in a single slice of the mathematical model (F2 about 98 m³ with fixed turning points, at most 3.1 m³ for the geometric methods at 0.25 m), and the cone ends up in one slice."
-      },
-      {
-        "lead": "Cone and Formula agree on the material, not on the slice volumes.",
-        "text": "At 0.25 m their F1 differs by at most 0.0011 for every pattern. With fixed turning points the Cone's F2 is below 0.1 m³, a nearly ideal pile, while the Formula's is 1.6 to 2.1 m³: it reclaims each cone in height bands, which makes its slice volumes differ from the Cone's by about 1 %."
-      },
-      {
-        "lead": "Surfaces stay level where particles are too coarse.",
-        "text": "With 2 m particles, each pass of a 500 layer chevron carries about one particle: Fast and HCP pile up unevenly (ridge σ 2.9 to 3.4 m, F2 37 to 45 m³, F1 0.13 to 0.15), while Cone and Formula stay level (ridge σ 0.02 m or less, F2 3.2 to 3.4 m³, F1 as at 0.25 m within 0.003)."
-      },
-      {
-        "lead": "The particle methods converge with resolution.",
-        "text": "At 0.25 m Fast and HCP agree on F1 within 0.011 for every pattern. Both stack and reclaim 323,040 particles in seconds at most, including the snapshots for the time slider, and so do Cone and Formula; the detailed simulation takes up to minutes with 1 m particles."
-      }
-    ]
-  },
-  {
-    "title": "How to read this page",
-    "items": [
-      {
-        "lead": "Time slider:",
-        "text": "shows the stockpile at any moment of the stacking, with the stacker as a marker. Fast, HCP and Detailed show exactly the particles stacked so far, Cone and Formula the latest stored height map. The cross and long sections follow the slider; the output curves always show the finished pile."
-      },
-      {
-        "lead": "Turning points:",
-        "text": "chevrons follow the stacking schedule derived for the ideal stockpile, with stops at every turning point. Fixed turning points stay at the ends of the core, shrinking ones move inwards as the pile grows so that its toe stays in place. For one layer both reduce to the start cone."
-      },
-      {
-        "lead": "Reclaim face:",
-        "text": "the slider removes everything a 45° reclaimer has taken up to that position, so the face shows the layer structure the reclaimer cuts through. The z cut removes the near side of the pile."
-      },
-      {
-        "lead": "Particles and surfaces:",
-        "text": "Fast, HCP and Detailed export every particle through the Python library. Cone and Formula have no particles: the view shows the surface of their height map, whose grid follows the particle size. Mathematical and Smooth have no geometry: each reclaim slice is drawn as a 45° ridge holding its volume."
-      },
-      {
-        "lead": "Ridge σ:",
-        "text": "standard deviation of the pile height along the core center line at the end of every layer, averaged over the layers."
-      },
-      {
-        "lead": "Detailed:",
-        "text": "the discrete element method of the simulator from release 2026.3 on (before: rigid-body cubes in Bullet, which needed a drop height of 16 m to land at the stacker). It is expensive, so it runs every pattern with 1 m particles and the cone with 0.5 m particles; the full comparison in the repository also runs the chevrons of 1 and 5 layers with 0.5 m particles."
-      },
-      {
-        "lead": "Known artifact:",
-        "text": "the fast simulator rounds a drop position to the nearest cell index but treats cells as starting at that index, which shifts its piles by about half a particle in x and z (0.9 m with 2 m particles)."
-      }
-    ]
-  }
-]
+{
+  "simulator_version": "2026.4",
+  "blocks": [
+    {
+      "title": "How to read this page",
+      "items": [
+        {
+          "lead": "Time slider:",
+          "text": "shows the stockpile at any moment of the stacking, with the stacker as a marker. Fast, Lattice and Detailed show exactly the particles stacked so far, Cone and Formula the latest stored height map. The cross and long sections follow the slider; the output curves always show the finished pile."
+        },
+        {
+          "lead": "Turning points:",
+          "text": "Chevrons follow the stacking schedule derived for the ideal stockpile, with stops at every turning point. Fixed turning points stay at the ends of the core, shrinking ones move inwards as the pile grows so that its toe stays in place. For one layer both reduce to the start cone."
+        },
+        {
+          "lead": "Reclaim face:",
+          "text": "the slider removes everything a 45° reclaimer has taken up to that position, so the face shows the layer structure the reclaimer cuts through. The z cut removes the near side of the pile."
+        },
+        {
+          "lead": "Particles and surfaces:",
+          "text": "Fast, Lattice and Detailed export every particle through the Python library. Cone and Formula have no particles: the view shows the surface of their height map, whose grid follows the particle size. Mathematical and Smooth have no geometry: each reclaim slice is drawn as a 45° ridge holding its volume."
+        },
+        {
+          "lead": "Ridge σ:",
+          "text": "standard deviation of the pile height along the core center line at the end of every layer, averaged over the layers."
+        },
+        {
+          "lead": "Detailed:",
+          "text": "the discrete element method of the simulator from release 2026.3 on (before: rigid-body cubes in Bullet, which needed a drop height of 16 m to land at the stacker). It is expensive, so it runs every pattern with 1 m particles and the cone with 0.5 m particles; the full comparison in the repository also runs the Chevrons of 1 and 5 layers with 0.5 m particles."
+        },
+        {
+          "lead": "Bed walls:",
+          "text": "the 60 m × 20 m bed of this comparison is filled to its walls: the 10 m pile reaches both ends of the bed and its full 20 m width, and Cone, Formula, Fast and Lattice hold material at the bed's ends and sides like walls. The detailed simulation has no walls, its material may spread up to 10 m beyond the bed. Differences at the toes of the pile partly come from that."
+        }
+      ],
+      "findings": false
+    },
+    {
+      "title": "What the comparison shows",
+      "items": [
+        {
+          "lead": "The angle of repose holds at fine resolutions.",
+          "text": "Measured as the cone of the same height and volume, Cone, Formula, Fast and Lattice reach 44.7° to 45.0° with 0.25 m particles. With 2 m particles, a pile only five particles high, the surface methods keep 40.9° to 42.1° and the particle methods drop to 37.7° to 37.9°. Lattice natively builds hexagonal pyramids (faces 62.1°, edges 58.5°, the volume of a 60.9° cone) and is compressed to hold the volume of a 45° cone."
+        },
+        {
+          "lead": "Stops at every turning point keep the ridge level.",
+          "text": "With the derived stops the ridge varies by only 0.02 to 0.08 m along the core at 0.25 m in Fast and Lattice and by less than 0.05 m in Cone and Formula, and F2 of Fast and Lattice stays at 1.2 to 3.1 m³ for 5 to 500 layers, about as low as for one layer with its start cone (1.1 to 2.4 m³). Play the stacking and watch the long section stay flat after every layer."
+        },
+        {
+          "lead": "Shrinking turning points blend better.",
+          "text": "With turning points that move inwards as the pile grows, F1 of the geometric methods at 0.25 m is 0.037 to 0.050 instead of 0.064 to 0.074 with fixed ones, and the detailed simulation at 1 m agrees (0.046 to 0.050 against 0.061 to 0.073), because the end cones are built while travelling over the longer early cores instead of while standing."
+        },
+        {
+          "lead": "The ends dominate F1.",
+          "text": "For 5 layers and more, the reclaimed quality between x = 15 m and 45 m varies by only 0.003 to 0.008 (standard deviation over the slices), and beyond 25 layers F1 at 0.25 m changes by at most 0.002. The linear quality trend of this input is easy to blend; more layers would mainly pay off for fluctuating inputs."
+        },
+        {
+          "lead": "The models without geometry miss the shape of the stockpile.",
+          "text": "Mathematical and Smooth have no stockpile geometry. With fixed turning points their F1 is 1.8 to 2.5 (Mathematical) and 3.1 to 3.6 (Smooth) times lower than that of the geometric methods at 0.25 m, with shrinking ones Mathematical's is 1.8 to 3.0 times higher. Every stop lands in a single slice of the mathematical model (F2 about 98 m³ with fixed turning points, at most 3.1 m³ for the geometric methods at 0.25 m), and the cone ends up in one slice."
+        },
+        {
+          "lead": "Cone and Formula agree on the material, not on the slice volumes.",
+          "text": "At 0.25 m their F1 differs by at most 0.0011 for every pattern. With fixed turning points the Cone's F2 is below 0.1 m³, a nearly ideal pile, while the Formula's is 1.6 to 2.1 m³: it reclaims each cone in height bands, which makes its slice volumes differ from the Cone's by about 1 %."
+        },
+        {
+          "lead": "Surfaces stay level where particles are too coarse.",
+          "text": "With 2 m particles, each pass of a 500 layer Chevron carries about one particle: Fast and Lattice pile up unevenly (ridge σ 2.9 to 3.4 m, F2 37 to 45 m³, F1 0.13 to 0.15), while Cone and Formula stay level (ridge σ 0.02 m or less, F2 3.2 to 3.4 m³, F1 as at 0.25 m within 0.003)."
+        },
+        {
+          "lead": "The particle methods converge with resolution.",
+          "text": "At 0.25 m Fast and Lattice agree on F1 within 0.011 for every pattern. Both stack and reclaim 323,040 particles in seconds at most, including the snapshots for the time slider, and so do Cone and Formula; the detailed simulation takes minutes with 1 m particles."
+        }
+      ],
+      "findings": true
+    }
+  ]
+}

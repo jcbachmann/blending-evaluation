@@ -28,7 +28,7 @@ DURATION = 24 * 60 * 60.0
 
 CHEVRON_LAYERS = (1, 5, 25, 100, 500)
 
-BASE_PATTERNS = {"cone": "1 cone", **{f"chevron-{n}": f"{n} layer chevron" for n in CHEVRON_LAYERS}}
+BASE_PATTERNS = {"cone": "Single cone", **{f"chevron-{n}": f"{n} layer Chevron" for n in CHEVRON_LAYERS}}
 
 # Turning points of chevrons with several layers, "" stays at the ends of the core
 END_VARIANTS = {
@@ -36,10 +36,10 @@ END_VARIANTS = {
     "limits": "Shrinking turning points",
 }
 
-PATTERNS = {"cone": "1 cone", "chevron-1": "1 layer chevron"}
+PATTERNS = {"cone": "Single cone", "chevron-1": "1 layer Chevron"}
 for _layers in CHEVRON_LAYERS[1:]:
     for _variant, _label in END_VARIANTS.items():
-        PATTERNS[f"chevron-{_layers}" + (f"-{_variant}" if _variant else "")] = f"{_layers} layer chevron, {_label.lower()}"
+        PATTERNS[f"chevron-{_layers}" + (f"-{_variant}" if _variant else "")] = f"{_layers} layer Chevron, {_label.lower()}"
 
 
 def parse_pattern(pattern: str) -> tuple[str, int, str]:
@@ -68,8 +68,8 @@ METHODS = {
     "smooth": "Smooth (Gaussian kernel, bmh)",
     "cone": "Cone (C++ surface of 45° cones on a height grid, blending_simulator_lib)",
     "formula": "Formula (C++ cone simulation reduced to the stacker line in closed form, blending_simulator_lib)",
-    "fast": "Fast (C++ height grid, blending_simulator_lib)",
-    "hcp": "HCP lattice (C++ port of hexsim compressed to 45°, blending_simulator_lib)",
+    "fast": "Fast (C++ height grid, the default simulator, blending_simulator_lib)",
+    "hcp": "Lattice (C++ close-packed spheroids compressed to 45°, blending_simulator_lib)",
     "detailed": "Detailed (C++ discrete element method, blending_simulator_lib)",
 }
 

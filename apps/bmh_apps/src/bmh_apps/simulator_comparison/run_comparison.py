@@ -3,7 +3,7 @@
 Run the simulator comparison: every simulation method on every deposition pattern and resolution, with data for the viewer.
 
     python -m bmh_apps.simulator_comparison.run_comparison all --out <dir> [--jobs N] [--timeout s]
-    python -m bmh_apps.simulator_comparison.run_comparison one --out <dir> --pattern cone --resolution mid --method hcp
+    python -m bmh_apps.simulator_comparison.run_comparison one --out <dir> --pattern cone --resolution mid --method hcp [--threads N]
 
 Each run writes <dir>/runs/<pattern>/<resolution>/<method>.json and, for the methods in PARTICLE_METHODS, <method>.particles.txt with
 the particles as base64 text (artifact hosts serve no binary files) of int16 x, y, z centers in cm (n x 3, row major) followed by uint8
@@ -58,7 +58,8 @@ RECLAIM_INCREMENT = 1.0
 # snapshots carry the height maps
 PARTICLE_METHODS = ("fast", "hcp", "detailed")
 # Threads of one detailed simulation (discrete element method); its result does not depend on them. The command "all" counts a detailed run
-# as this many of its jobs: with more threads than cores the simulation's threads wait for each other and it slows down many times over
+# as this many of its jobs (fewer if it has fewer jobs) and runs it with that many threads: with more threads than cores the simulation's
+# threads wait for each other and it slows down many times over
 DETAILED_THREADS = 2
 HEIGHT_MAP_CELL = 0.25
 SEED = 1
@@ -72,12 +73,12 @@ PARTICLE_COUNT_STEPS = 400
 
 # Methods without a stockpile geometry do not depend on the particle resolution, they run once at their own resolution
 RESOLUTION_FREE_METHODS = ("mathematical", "smooth")
-# The detailed simulation takes about a minute per run with 1 m particles and 10 to 20 with 0.5 m particles: every pattern at 1 m, the cone
-# and the chevrons of 1 and 5 layers at 0.5 m
+# The detailed simulation takes minutes per run with 1 m particles and up to about 20 with 0.5 m particles (2 threads, depending on the
+# machine): every pattern at 1 m, the cone and the chevrons of 1 and 5 layers at 0.5 m
 DETAILED_RUNS = (*((p, "mid") for p in PATTERNS), ("cone", "high"), ("chevron-1", "high"), ("chevron-5", "high"))
 
 
-def create_simulator(method: str, ppm3: float):
+def create_simulator(method: str, ppm3: float, threads: int = DETAILED_THREADS):
     if method == "mathematical":
         return MathematicalBlendingSimulator(BED_SIZE_X, buffer_size=round(BED_SIZE_X / RECLAIM_INCREMENT))
     if method == "smooth":
@@ -95,7 +96,7 @@ def create_simulator(method: str, ppm3: float):
             cone=method == "cone",
             formula=method == "formula",
             record_particles=method in PARTICLE_METHODS,
-            detailed_parameters={"threads": DETAILED_THREADS} if detailed else None,
+            detailed_parameters={"threads": threads} if detailed else None,
         )
     raise ValueError(f"unknown method {method}")
 
@@ -178,11 +179,12 @@ def reclaim_frame(sim) -> pd.DataFrame:
     return pd.DataFrame({"x": [r[0] for r in rows], "volume": [r[1] for r in rows], "quality": [r[2][0] if r[2] else 0.0 for r in rows]})
 
 
-def run_one(out: Path, pattern: str, resolution: str, method: str) -> dict:
+def run_one(out: Path, pattern: str, resolution: str, method: str, threads: int = DETAILED_THREADS) -> dict:
+    """One run; threads is the number of threads of the detailed simulation, the other methods run on one."""
     ppm3 = RESOLUTIONS[resolution]
     material_deposition = make_material_deposition(pattern)
     evaluated, stored, layer_ends = snapshot_times(pattern)
-    sim = create_simulator(method, ppm3)
+    sim = create_simulator(method, ppm3, threads)
     data = material_deposition.drops(*sim.drop_grid())
     record = method in PARTICLE_METHODS
     if record:
@@ -233,6 +235,7 @@ def run_one(out: Path, pattern: str, resolution: str, method: str) -> dict:
         "method": method,
         "ppm3": ppm3 if method not in RESOLUTION_FREE_METHODS else None,
         "runtime": runtime,
+        "threads": threads if method == "detailed" else 1,
         "duration": DURATION,
         "metrics": {
             "F1": evaluator.get_single_parameter_stdev("quality"),
@@ -334,6 +337,8 @@ def tasks(methods: list[str], detailed_runs: tuple[tuple[str, str], ...] = DETAI
 
 
 def run_all(out: Path, jobs: int, timeout: float, methods: list[str], detailed_runs: tuple[tuple[str, str], ...] = DETAILED_RUNS) -> None:
+    if jobs < 1:
+        raise ValueError(f"jobs must be at least 1, not {jobs}")
     logger = logging.getLogger(__name__)
     write_inputs(out)
     status: dict[str, dict] = {}
@@ -341,19 +346,21 @@ def run_all(out: Path, jobs: int, timeout: float, methods: list[str], detailed_r
         with open(out / "index.json") as file:
             status = json.load(file).get("status") or {}
 
-    # Cores not taken by running simulations
-    free = [jobs]
+    # Cores not taken by running simulations. A detailed run waits until it gets all of its cores; with an odd number of jobs, one core may
+    # idle while only detailed runs are left to start
+    free = jobs
     cores_changed = threading.Condition()
 
     def execute(task: tuple[str, str, str]) -> None:
+        nonlocal free
         pattern, resolution, method = task
         key = "/".join(task)
-        command = [sys.executable, "-m", "bmh_apps.simulator_comparison.run_comparison", "one", "--out", str(out)]
-        command += ["--pattern", pattern, "--resolution", resolution, "--method", method]
         cores = min(jobs, DETAILED_THREADS) if method == "detailed" else 1
+        command = [sys.executable, "-m", "bmh_apps.simulator_comparison.run_comparison", "one", "--out", str(out)]
+        command += ["--pattern", pattern, "--resolution", resolution, "--method", method, "--threads", str(cores)]
         with cores_changed:
-            cores_changed.wait_for(lambda: free[0] >= cores)
-            free[0] -= cores
+            cores_changed.wait_for(lambda: free >= cores)
+            free -= cores
         start = time.perf_counter()
         try:
             completed = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)  # noqa: S603
@@ -364,7 +371,7 @@ def run_all(out: Path, jobs: int, timeout: float, methods: list[str], detailed_r
             state = "timeout"
         finally:
             with cores_changed:
-                free[0] += cores
+                free += cores
                 cores_changed.notify_all()
         status[key] = {"state": state, "seconds": round(time.perf_counter() - start, 1)}
         finished.append(key)
@@ -396,6 +403,7 @@ def write_index(out: Path, status: dict[str, dict] | None = None) -> None:
                 "method": result["method"],
                 "path": str(file.relative_to(out)),
                 "runtime": result["runtime"],
+                "threads": result.get("threads"),
                 "metrics": result["metrics"],
                 "particles": result["particles"],
             }
@@ -408,11 +416,20 @@ def write_index(out: Path, status: dict[str, dict] | None = None) -> None:
         "end_variants": END_VARIANTS,
         "resolutions": RESOLUTIONS,
         "methods": METHODS,
+        "detailed_threads": DETAILED_THREADS,
         "runs": runs,
         "status": {k: v for k, v in (status or {}).items() if k in current},
     }
     with open(out / "index.json", "w") as index_file:
         json.dump(index, index_file, indent=1)
+
+
+def positive_int(value: str) -> int:
+    """Argument type of counts that must be at least 1, such as --jobs."""
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, not {number}")
+    return number
 
 
 def main() -> None:
@@ -423,13 +440,14 @@ def main() -> None:
     parser.add_argument("--resolution", choices=list(RESOLUTIONS))
     parser.add_argument("--method", choices=list(METHODS))
     parser.add_argument("--methods", choices=list(METHODS), nargs="+", default=list(METHODS), help="Methods to run with the command all")
-    parser.add_argument("--jobs", type=int, default=4, help="Parallel runs")
+    parser.add_argument("--jobs", type=positive_int, default=4, help=f"Cores for the command all: parallel runs, a detailed run takes {DETAILED_THREADS}")
+    parser.add_argument("--threads", type=positive_int, default=DETAILED_THREADS, help="Threads of a detailed run with the command one")
     parser.add_argument("--timeout", type=float, default=3 * 3600.0, help="Seconds after which a run is killed")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
     if args.command == "one":
-        result = run_one(args.out, args.pattern, args.resolution, args.method)
+        result = run_one(args.out, args.pattern, args.resolution, args.method, args.threads)
         logging.info(f"{args.pattern}/{args.resolution}/{args.method}: {result['runtime']:.1f} s, {result['metrics']}")
     elif args.command == "all":
         run_all(args.out, args.jobs, args.timeout, args.methods)
