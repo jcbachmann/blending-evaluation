@@ -261,6 +261,8 @@ def combine_results(results: list[TransferResult]) -> TransferResult:
     metrics["chevron_hv_ratio_material_min"] = float(min(result.metrics["chevron_hv_ratio"] for result in results))
     stack = lambda name: np.concatenate([getattr(result, name) for result in results])  # noqa: E731
     simulated_sd = stack("simulated_sd") if all(result.simulated_sd is not None for result in results) else None
+    chevrons = [result.chevron for result in results if result.chevron is not None]
+    assert len(chevrons) == len(results), "every per-material result has its Chevron"
     return TransferResult(
         metrics,
         stack("deposition"),
@@ -269,7 +271,7 @@ def combine_results(results: list[TransferResult]) -> TransferResult:
         stack("simulated"),
         simulated_sd,
         stack("reference"),
-        np.vstack([result.chevron for result in results]),
+        np.vstack(chevrons),
         material_index=np.concatenate([np.full(len(result.deposition), i) for i, result in enumerate(results)]),
         reference_index=np.concatenate([np.full(len(result.reference), i) for i, result in enumerate(results)]),
     )
@@ -347,6 +349,7 @@ def plot_transfer(result: TransferResult):
 
     if result.material_index is not None:  # several materials: the first one
         first = result.material_index == 0
+        assert result.chevron is not None, "a result of several materials has their Chevrons"
         result = TransferResult(
             result.metrics,
             result.deposition[first],
@@ -363,7 +366,7 @@ def plot_transfer(result: TransferResult):
     axis.scatter(result.predicted[:, 0], result.predicted[:, 1], s=6, alpha=0.4, label="found on the model, predicted")
     axis.scatter(result.simulated[:, 0], result.simulated[:, 1], s=6, alpha=0.6, label="found on the model, simulated")
     if result.chevron is not None:
-        axis.scatter(*result.chevron, marker="*", s=200, color="red", zorder=5, label="Chevron, 19 passes")
+        axis.scatter(result.chevron[0], result.chevron[1], marker="*", s=200, color="red", zorder=5, label="Chevron, 19 passes")
         axis.axvline(result.chevron[0], color="red", linewidth=0.5, linestyle="--")
         axis.axhline(result.chevron[1], color="red", linewidth=0.5, linestyle="--")
     metrics = result.metrics
@@ -397,8 +400,9 @@ def log_transfer(run_id: str, result: TransferResult, config: TransferConfig, wi
         if result.chevron is not None:
             arrays["chevron"] = result.chevron
         if result.material_index is not None:
+            assert result.reference_index is not None, "a result of several materials has both indices"
             arrays["material_index"], arrays["reference_index"] = result.material_index, result.reference_index
-        np.savez_compressed(file, reference=result.reference, **arrays)
+        np.savez_compressed(file, reference=result.reference, **arrays)  # type: ignore[arg-type]  # numpy stub: **kwds is also matched against allow_pickle: bool
         client.log_artifact(run_id, str(file), prefix)
     if with_plots:
         figure = plot_transfer(result)

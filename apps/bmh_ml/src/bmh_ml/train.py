@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-import yaml
+import yaml  # type: ignore[import-untyped]  # types-PyYAML is not among the dev dependencies
 
 from bmh_ml.datasets.manifest import Dataset
 from bmh_ml.datasets.store import Bundle, get_evaluation_sets, load_bundle, load_dataset, load_training_dataset, use_bundle_simulator
@@ -142,6 +142,7 @@ def run_training(
             mlflow.log_artifacts(str(Path(directory) / "model"), "model")
         log_predictions(results, with_plots)
         if transfer_result:
+            assert transfer is not None  # the transfer test ran
             log_transfer(run.info.run_id, transfer_result, transfer, with_plots)
         logging.info(f"Run {run.info.run_id} logged in experiment {get_experiment_name(bundle.scope)}")
     annotate_run(run.info.run_id)

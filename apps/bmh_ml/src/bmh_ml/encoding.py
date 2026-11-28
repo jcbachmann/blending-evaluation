@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from bmh.helpers.bed_setup import STACKING_TIME
+from numpy.typing import ArrayLike
 
 from bmh_ml.settings import BED_SIZE_X, DEPOSITION_LENGTH, MATERIAL_LENGTH, TOTAL_VOLUME
 
@@ -57,7 +58,7 @@ class StopEncoding:
             high.append(self.stop_fraction[1])
         return np.array(low, dtype=float), np.array(high, dtype=float)
 
-    def split(self, variables: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    def split(self, variables: ArrayLike) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         """Positions, stop durations, travel times and stop fractions of rows of variables (shape (rows, n_var))."""
         v = np.atleast_2d(np.asarray(variables, dtype=float))
         if v.shape[1] != self.n_var:
@@ -68,7 +69,7 @@ class StopEncoding:
         fractions = v[:, -1] if self.stop_fraction else np.ones(len(v))
         return positions, dwells, travel, fractions
 
-    def decode(self, variables: np.ndarray, duration: float = STACKING_TIME) -> tuple[list[tuple[np.ndarray, np.ndarray]], np.ndarray]:
+    def decode(self, variables: ArrayLike, duration: float = STACKING_TIME) -> tuple[list[tuple[np.ndarray, np.ndarray]], np.ndarray]:
         """The stacker paths (times, positions; the knots of a piecewise linear path, a stop as two knots at one position) of rows of
         variables and their stop fractions. A path of stop fraction f ends at f `duration`; `bmh_ml.simulation.reclaim_paths` then stacks
         only the material that flows until then."""
@@ -85,7 +86,7 @@ class StopEncoding:
             paths.append((times[keep], x[keep]))
         return paths, fractions
 
-    def encode(self, times: np.ndarray, x: np.ndarray, merge: float = 1e-3, duration: float = STACKING_TIME) -> np.ndarray:
+    def encode(self, times: ArrayLike, x: ArrayLike, merge: float = 1e-3, duration: float = STACKING_TIME) -> np.ndarray:
         """Variables of a stacker path, e.g. a Chevron schedule (`bmh.helpers.chevron.stops_path`), for a start population or to check
         what the encoding can express. The path is reduced to its turning points and stops; moves shorter than `merge` of the duration (the
         steps between the turning points of a Chevron with shrinking turning points) become part of one stop with the stands around them,
@@ -94,7 +95,8 @@ class StopEncoding:
         time. Paths with fewer turning points than knots get collinear knots in their
         longest passes. Raises ValueError for more turning points than knots; values beyond the bounds are clipped."""
         times, x = np.asarray(times, dtype=float), np.asarray(x, dtype=float)
-        knots_x, dwell, travel = [x[0]], [0.0], []
+        knots_x, dwell = [x[0]], [0.0]
+        travel: list[float] = []
         moment = [0.0]  # time-weighted position sum of the stands and short moves merged into each knot's stop
         direction = 0.0
         for i in range(1, len(times)):

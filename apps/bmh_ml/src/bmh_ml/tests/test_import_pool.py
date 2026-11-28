@@ -45,6 +45,8 @@ def test_simulate_results_become_one_dataset_with_their_inputs_and_settings(tmp_
     order = [1, 0, 3, 2]  # by file number 0, 1, 2, 10
     assert np.array_equal(dataset.full_material(), np.vstack([inputs[k][0] for k in order]))
     assert np.array_equal(dataset.deposition, np.vstack([inputs[k][1] for k in order]))
+    assert dataset.y_noise_sd is not None
+    assert dataset.profiles is not None
     assert dataset.y_noise_sd.shape == (12, 2)
     assert dataset.profiles.shape == (12, 2, PROFILE_LENGTH)
     assert dataset.repeats == 4

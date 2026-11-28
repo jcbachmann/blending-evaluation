@@ -79,6 +79,7 @@ def main(material_index: int):
         points = a + t[:, None] * (b - a)
         start = time.perf_counter()
         y, y_sd = simulate(material[None, :], points, repeats=REPEATS, n_jobs=N_JOBS, chunk_size=2000)
+        assert y_sd is not None  # REPEATS > 1
         state = {
             "pair": np.r_[state["pair"], pair],
             "position": np.r_[state["position"], position],

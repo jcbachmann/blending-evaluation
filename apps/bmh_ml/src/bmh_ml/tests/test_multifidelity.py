@@ -1,16 +1,30 @@
+from dataclasses import replace
+from typing import TypedDict
+
 import numpy as np
 import pytest
 
 from bmh_ml import build_bundle
 from bmh_ml.datasets.generators import random_depositions, random_materials
 from bmh_ml.datasets.simulate import build_dataset
+from bmh_ml.models.keras_models import MultiFidelityMLPModel, ProfileMLPModel
 from bmh_ml.models.registry import create_model
 from bmh_ml.settings import SIMULATOR_ENVIRONMENT_VARIABLE, SimulatorSettings, get_simulator_settings
 
 SMALL = ["--scope", "S2", "--seed", "4", "--val-size", "6", "--test-size", "6", "--val-repeats", "2", "--test-repeats", "2", "--n-jobs", "1"]
 TESTS = ["--t3-materials", "1", "--t3-depositions", "2", "--stress-random", "1"]
 FRONTS = ["--material-fronts", "2", "--front-evaluations", "40", "--front-seeds", "1", "--front-population", "8"]
-TRANSFER = {"seeds": (1,), "population_size": 6, "evaluations": 12, "repeats": 2, "n_jobs": 1}
+
+
+class TransferArgs(TypedDict):
+    seeds: tuple[int, ...]
+    population_size: int
+    evaluations: int
+    repeats: int
+    n_jobs: int
+
+
+TRANSFER: TransferArgs = {"seeds": (1,), "population_size": 6, "evaluations": 12, "repeats": 2, "n_jobs": 1}
 
 
 @pytest.fixture(autouse=True)
@@ -19,6 +33,18 @@ def store(tmp_path, monkeypatch):
     monkeypatch.delenv(SIMULATOR_ENVIRONMENT_VARIABLE, raising=False)
     monkeypatch.delenv("BMH_ML_TRACKING_URI", raising=False)
     return tmp_path / "store"
+
+
+def create_profile_model(**params) -> ProfileMLPModel:
+    model = create_model("profile_mlp", **params)
+    assert isinstance(model, ProfileMLPModel)
+    return model
+
+
+def create_multifidelity_model(**params) -> MultiFidelityMLPModel:
+    model = create_model("multifidelity_mlp", **params)
+    assert isinstance(model, MultiFidelityMLPModel)
+    return model
 
 
 def profile_data(n: int, seed: int, repeats: int = 1):
@@ -32,19 +58,19 @@ def test_fine_tuning_continues_from_the_model_of_another_run(monkeypatch):
     from bmh_ml import evaluate_run
 
     (x, y, p), (xv, yv, pv) = profile_data(60, 1), profile_data(20, 2, repeats=2)
-    start = create_model("profile_mlp", width=16, depth=1, epochs=3, material_scaling=True)
+    start = create_profile_model(width=16, depth=1, epochs=3, material_scaling=True)
     start.fit(x, y, xv, yv, seed=0, profiles_train=p, profiles_val=pv, val_repeats=2)
     before = start.predict(xv).copy()
     monkeypatch.setattr(evaluate_run, "load_run_model", lambda _run_id: start)
     (x2, y2, p2) = profile_data(40, 3)
 
-    tuned = create_model("profile_mlp", width=16, depth=1, epochs=3, material_scaling=True, init_run="cheap-run", learning_rate=3e-4)
+    tuned = create_profile_model(width=16, depth=1, epochs=3, material_scaling=True, init_run="cheap-run", learning_rate=3e-4)
     tuned.fit(x2, y2, xv, yv, seed=0, profiles_train=p2, profiles_val=pv, val_repeats=2)
 
     assert tuned.network is start.network  # the trained weights are the starting point
     assert np.array_equal(tuned.scaling["x_mean"], start.scaling["x_mean"])  # the scaling the network was trained with is kept
     assert not np.allclose(tuned.predict(xv), before)  # and the training went on
-    other = create_model("profile_mlp", width=32, depth=1, epochs=1, material_scaling=True, init_run="cheap-run")
+    other = create_profile_model(width=32, depth=1, epochs=1, material_scaling=True, init_run="cheap-run")
     with pytest.raises(ValueError, match="architecture"):
         other.fit(x2, y2, xv, yv, seed=0, profiles_train=p2, profiles_val=pv, val_repeats=2)
 
@@ -97,7 +123,7 @@ def test_the_simulator_baseline_can_start_from_the_fronts_of_another_level():
 
     build_bundle.build_bundle(build_bundle.get_args(["--name", "low", "--train-size", "4", *SMALL, *TESTS, *FRONTS]))
     build_bundle.build_bundle(build_bundle.get_args(["--name", "high", "--ppm3", "4", "--train-size", "4", *SMALL, *TESTS, *FRONTS]))
-    config = TransferConfig(**{**TRANSFER, "evaluations": 16, "population_size": 8})
+    config = replace(TransferConfig(**TRANSFER), evaluations=16, population_size=8)
 
     run_id = simulator_baseline(None, config, False, ["high:T6"], "L4", ["low:T6"])
 
@@ -130,7 +156,7 @@ def test_the_simulator_baseline_can_start_from_the_fronts_a_model_found():
         rows = result.material_index == i
         expected = result.deposition[rows][get_nondominated(result.predicted[rows])]  # what the model itself calls its front
         assert np.array_equal(initial[material[0].tobytes()], expected)
-    config = TransferConfig(**{**TRANSFER, "evaluations": 16, "population_size": 8})
+    config = replace(TransferConfig(**TRANSFER), evaluations=16, population_size=8)
     run_id = simulator_baseline(None, config, False, ["high:T6"], "L4", [f"run:{model_run.run_id}:L4"])
     assert mlflow.get_run(run_id).info.run_name == f"simulator-nsga3-16-L4-seeded-from-{mlflow.get_run(model_run.run_id).info.run_name}"
 
@@ -145,7 +171,7 @@ def test_the_simulator_baseline_can_let_a_model_choose_which_offspring_are_simul
     build_bundle.build_bundle(build_bundle.get_args(["--name", "low", "--train-size", "30", *SMALL, *TESTS, *FRONTS]))
     build_bundle.build_bundle(build_bundle.get_args(["--name", "high", "--ppm3", "4", "--train-size", "4", *SMALL, *TESTS, *FRONTS]))
     model_run = run_training("low", "ridge", {}, with_plots=False)
-    config = TransferConfig(**{**TRANSFER, "evaluations": 16, "population_size": 8})
+    config = replace(TransferConfig(**TRANSFER), evaluations=16, population_size=8)
 
     run_id = simulator_baseline(None, config, False, ["high:T6"], "L4", None, [model_run.run_id], candidates=12, simulated=4)
 
@@ -181,7 +207,7 @@ def test_the_multifidelity_model_learns_from_the_cheap_result_of_each_input(tmp_
     detailed = load_bundle("detailed")
     train, val = load_dataset(detailed.train), load_dataset(detailed.val)
     use_simulator_settings(SimulatorSettings(ppm3=4.0))  # the level of the bundle, as training activates it
-    model = create_model("multifidelity_mlp", width=16, depth=1, epochs=3, material_scaling=True, low_bundle="cheap", low_ppm3=1.0)
+    model = create_multifidelity_model(width=16, depth=1, epochs=3, material_scaling=True, low_bundle="cheap", low_ppm3=1.0)
 
     model.fit(train.features("S2"), train.y, val.features("S2"), val.y, seed=0, profiles_train=train.profiles, profiles_val=val.profiles, val_repeats=2)
 
@@ -196,15 +222,14 @@ def test_the_multifidelity_model_learns_from_the_cheap_result_of_each_input(tmp_
     assert get_simulator_settings() == SimulatorSettings(ppm3=4.0)  # and the active level is restored
     model.save(tmp_path / "model")
     loaded = load_model(tmp_path / "model")
+    assert isinstance(loaded, MultiFidelityMLPModel)
     loaded.low_results = dict(model.low_results)  # the same cheap results, so the prediction must be the same
     assert np.allclose(loaded.predict(new), prediction, atol=1e-4)
 
 
 def test_the_models_of_an_ensemble_share_the_cheap_simulation_of_an_input():
-    from bmh_ml.models.registry import create_model
-
-    first = create_model("multifidelity_mlp", low_ppm3=2.0)
-    second = create_model("multifidelity_mlp", low_ppm3=2.0)
+    first = create_multifidelity_model(low_ppm3=2.0)
+    second = create_multifidelity_model(low_ppm3=2.0)
     rng = np.random.default_rng(11)
     x = np.hstack([random_materials(3, rng), random_depositions(3, rng)])
 
@@ -214,29 +239,28 @@ def test_the_models_of_an_ensemble_share_the_cheap_simulation_of_an_input():
     assert second.low_results is first.low_results
     assert len(second.low_results) == known + 3  # the second model finds them without simulating
     assert np.array_equal(second.get_low_results(x), first.get_low_results(x))
-    assert create_model("multifidelity_mlp", low_ppm3=4.0).low_results is not first.low_results  # another level is another simulation
+    assert create_multifidelity_model(low_ppm3=4.0).low_results is not first.low_results  # another level is another simulation
 
 
 def test_a_model_stored_before_the_cheap_level_could_be_chosen_keeps_the_fast_simulator():
     from bmh.simulation.bsl_blending_simulator import fitted_eight_likelihood
 
-    from bmh_ml.models.registry import create_model, get_model_class
+    from bmh_ml.models.registry import get_model_class
 
-    assert create_model("multifidelity_mlp").low_settings_key() == (1.0, "cone", "cells", "integrated", fitted_eight_likelihood(1.0))  # new models
+    assert create_multifidelity_model().low_settings_key() == (1.0, "cone", "cells", "integrated", fitted_eight_likelihood(1.0))  # new models
     stored = {
         k: v
         for k, v in create_model("multifidelity_mlp").params.items()
         if k not in ("low_simulator", "low_drops", "low_ideal_stockpile", "low_eight_likelihood")
     }  # as saved before
-    upgraded = create_model("multifidelity_mlp", **get_model_class("multifidelity_mlp").upgrade_params(stored))  # what load_model does
+    upgraded = create_multifidelity_model(**get_model_class("multifidelity_mlp").upgrade_params(stored))  # what load_model does
     assert upgraded.low_settings_key() == (1.0, "fast", "point", "point", 0.87)
 
 
 def test_the_cheap_level_must_match_the_low_bundle():
     pytest.importorskip("keras")
-    from bmh_ml.models.registry import create_model
 
     build_bundle.build_bundle(build_bundle.get_args(["--name", "cheap-fast", "--train-size", "20", "--profiles", *SMALL, *TESTS]))
-    model = create_model("multifidelity_mlp", low_bundle="cheap-fast")  # the bundle is the fast simulator, the model's level the cone
+    model = create_multifidelity_model(low_bundle="cheap-fast")  # the bundle is the fast simulator, the model's level the cone
     with pytest.raises(ValueError, match="cheap level"):
         model.preload_low_results()

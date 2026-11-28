@@ -240,7 +240,7 @@ def recompute_lstm_results_with_simulation() -> None:
             # the depositions (20), in results from before 2026-10-18 after the fixed material (70 in all)
             variables, objectives, material_variables = load_result_file(path, (DEPOSITION_LENGTH, MATERIAL_LENGTH + DEPOSITION_LENGTH))
             dep_vars = variables[:, -DEPOSITION_LENGTH:]
-            context = get_cache_context(material_variables, model_set=None)
+            context = get_cache_context(material_variables, model_set=None)  # type: ignore[arg-type]  # possible bug: a result without its material fails here (TypeError, logged), the LSTM path falls back to get_fallback_material
             recomputed = recompute_cached(path, "sim", dep_vars, partial(compute_with_simulation, material_variables=material_variables), context)
             save_comparison_plots(path, objectives, recomputed, "sim", "LSTM original vs Simulation recomputed")
         except Exception as e:

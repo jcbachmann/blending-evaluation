@@ -129,6 +129,8 @@ def test_a_dataset_survives_a_round_trip_through_the_store():
 
     assert loaded.dataset_id() == dataset_id
     assert np.array_equal(loaded.y, dataset.y)
+    assert loaded.y_noise_sd is not None
+    assert dataset.y_noise_sd is not None
     assert np.array_equal(loaded.y_noise_sd, dataset.y_noise_sd)
     assert loaded.repeats == 4
     assert list_datasets()[0]["id"] == dataset_id
@@ -284,6 +286,7 @@ def test_the_simulation_labels_repeated_inputs_with_mean_and_noise():
     y, noise_sd = simulate(material, deposition, repeats=4, n_jobs=1)
 
     assert y.shape == (3, 2)
+    assert noise_sd is not None
     assert noise_sd.shape == (3, 2)
     assert np.all(y > 0)
     assert np.all(noise_sd >= 0)

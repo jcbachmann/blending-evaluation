@@ -32,6 +32,7 @@ def main(material_index: int):
     start = time.perf_counter()
     y, y_sd = simulate(material[None, :], points, repeats=REPEATS, n_jobs=N_JOBS, chunk_size=2000)
     print(f"simulated in {time.perf_counter() - start:.0f} s")
+    assert y_sd is not None  # REPEATS > 1
     lines = np.concatenate([labels[pairs[:, 0]][:, None], y.reshape(len(pairs), SEGMENTS - 1, 2), labels[pairs[:, 1]][:, None]], axis=1)
     np.savez(
         OUT / f"lines-material-{material_index}.npz",

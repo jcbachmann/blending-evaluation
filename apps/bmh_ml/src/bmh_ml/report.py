@@ -58,7 +58,7 @@ def build_leaderboard(runs: pd.DataFrame, metric: str = "nrmse", sort_by: str | 
 
 def get_noise_ceilings(runs: pd.DataFrame) -> pd.DataFrame:
     """The best possible R2 of each set, it is the same for every run of the same bundle. Rows are the sets, columns the objectives."""
-    ceilings = {}
+    ceilings: dict[str, dict[str, float]] = {}
     for name in SETS:
         for objective in OBJECTIVES:
             column = f"metrics.{name}/{objective}/r2_ceiling"

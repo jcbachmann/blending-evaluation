@@ -86,9 +86,14 @@ def test_the_prescreened_optimizer_simulates_only_the_models_picks_within_the_bu
     x = make_features("S2", np.repeat(material, 40, axis=0), depositions)
     model.fit(x, y, x, y, seed=0)
     model.save(tmp_path / "model")
-    simulated = []
+    simulated: list[int] = []
     original = problems.simulate
-    monkeypatch.setattr(problems, "simulate", lambda m, d, *a, **k: (simulated.append(len(d)), original(m, d, *a, **k))[1])
+
+    def counting(m, d, *a, **k):
+        simulated.append(len(d))
+        return original(m, d, *a, **k)
+
+    monkeypatch.setattr(problems, "simulate", counting)
     problem = problems.SimulatorProblem(material)
 
     objectives, variables = optimize_prescreened(problem, Prescreen((str(tmp_path / "model"),), (str(tmp_path / "model"),), "S2", 16, 4), 8, 30, 1)

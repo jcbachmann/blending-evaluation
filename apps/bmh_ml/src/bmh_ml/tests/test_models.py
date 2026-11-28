@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 
-from bmh_ml.models.base import Model, get_objective_inputs
+from bmh_ml.models.base import Model, PerObjectiveModel, get_objective_inputs
 from bmh_ml.models.registry import MODELS, create_model, get_model_class, load_model
 from bmh_ml.settings import DEPOSITION_LENGTH, MATERIAL_LENGTH
 
@@ -241,6 +241,7 @@ def test_lightgbm_models_are_stored_compressed_and_old_ones_still_load(data, tmp
     pytest.importorskip("lightgbm")
     (x, y), (x_val, y_val), (x_test, _) = data
     model = create_model("lightgbm", n_estimators=50, n_jobs=1)
+    assert isinstance(model, PerObjectiveModel)
     model.fit(x, y, x_val, y_val, seed=0)
     model.save(tmp_path / "new")
 

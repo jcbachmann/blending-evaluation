@@ -40,6 +40,7 @@ def main(material_index: int):
     print(f"T6 materials regenerated from seed {bundle.notes['seed']}: {all(np.array_equal(materials[i], m) for i, m in zip(order, t6.material, strict=True))}")
     rows = np.flatnonzero(np.array(order) == material_index)
     material = materials[material_index]
+    assert t6.y_noise_sd is not None, "T6 is labeled with repeats"
     deposition, stored, stored_sd = t6.deposition[rows], t6.y[rows], t6.y_noise_sd[rows]
     print(f"material {material_index}: {len(rows)} stored final-front solutions, simulator {settings}")
 
@@ -47,6 +48,7 @@ def main(material_index: int):
     start = time.perf_counter()
     fresh, fresh_sd = simulate(material[None, :], deposition, repeats=REPEATS, n_jobs=N_JOBS)
     print(f"re-simulated {len(rows)} x {REPEATS} in {time.perf_counter() - start:.1f} s")
+    assert fresh_sd is not None  # REPEATS > 1
     se = np.sqrt(stored_sd**2 / REPEATS + fresh_sd**2 / REPEATS)
     z = (fresh - stored) / se
     front_stored, front_fresh = get_nondominated(stored), get_nondominated(fresh)

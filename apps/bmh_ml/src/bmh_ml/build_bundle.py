@@ -66,6 +66,7 @@ def get_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def build_inputs(scope: str, n: int, rng: np.random.Generator, fixed_material: np.ndarray | None) -> tuple[np.ndarray, np.ndarray]:
     if scope == SCOPE_FIXED_MATERIAL:
+        assert fixed_material is not None, "the fixed material scope needs a material"
         return fixed_material, random_depositions(n, rng)
     return random_materials(n, rng), random_depositions(n, rng)
 
@@ -81,7 +82,8 @@ def build_bundle(args: argparse.Namespace) -> Bundle:
     simulator = SimulatorSettings(ppm3=args.ppm3, simulator=args.simulator, drops=args.drops)
     use_simulator_settings(simulator)  # every dataset of the bundle, the T6 fronts included, is simulated at this level
 
-    fixed_material, material_source = None, {}
+    fixed_material: np.ndarray | None = None
+    material_source: dict = {}
     needs_material = scope == SCOPE_FIXED_MATERIAL or args.fronts or args.surrogate_fronts
     if needs_material:
         fixed_material, material_source = load_fixed_material(args.material_from, rngs["material"])
@@ -164,6 +166,7 @@ def build_cross_sets(args: argparse.Namespace, build) -> dict[str, str]:
 def build_tests(args: argparse.Namespace, scope: str, rngs: dict, fixed_material: np.ndarray | None, build) -> dict[str, str]:
     """The frozen test sets of a new bundle, by name."""
     tests = {}
+    material: np.ndarray | None
     material, deposition = build_inputs(scope, args.test_size, rngs["t1"], fixed_material)
     tests["T1"] = build("T1", "random", material, deposition, args.test_repeats)
 

@@ -51,11 +51,15 @@ def main(material_index: int):
     for name, ppm3 in LEVELS.items():
         if "ppm3" in done and ppm3 in done["ppm3"]:
             k = list(done["ppm3"]).index(ppm3)
-            samples.append(done["samples"][k]), chevron.append(done["chevron"][k]), seconds.append(done["seconds"][k])
+            samples.append(done["samples"][k])
+            chevron.append(done["chevron"][k])
+            seconds.append(done["seconds"][k])
             continue
         rows = np.vstack([deposition, chevron_deposition()])
         result, per_run = simulate_level(material, rows, ppm3)
-        samples.append(result[:-1]), chevron.append(result[-1]), seconds.append(per_run)
+        samples.append(result[:-1])
+        chevron.append(result[-1])
+        seconds.append(per_run)
         mean, sd = result[:-1].mean(axis=1), result[:-1].std(axis=1, ddof=1)
         chevron_mean = result[-1].mean(axis=0)
         print(f"{name} (ppm3 {ppm3}): {per_run * 1000:.1f} ms per run; solutions F1 {mean[:, 0].mean():.4f} (sd of one run {sd[:, 0].mean():.4f}),"

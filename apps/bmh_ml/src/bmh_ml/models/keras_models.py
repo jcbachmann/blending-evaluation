@@ -312,6 +312,7 @@ class ProfileMLPModel(Model):
         if self.params["material_scaling"]:
             x = to_relative_material(x)[0]
         scaled = self.scale_inputs(x)
+        assert self.network is not None, "the model is not trained or loaded"
         if len(scaled) <= PREDICT_BATCH_SIZE:
             output = np.asarray(self.network(scaled, training=False))
         else:
@@ -339,8 +340,9 @@ class ProfileMLPModel(Model):
         return y
 
     def save_files(self, directory: Path):
+        assert self.network is not None, "the model is not trained or loaded"
         self.network.save(directory / "model.keras")
-        np.savez(directory / "scaling.npz", **self.scaling)
+        np.savez(directory / "scaling.npz", **self.scaling)  # type: ignore[arg-type]  # numpy stub: **kwds is also matched against allow_pickle: bool
 
     def load_files(self, directory: Path):
         limit_keras_threads()
@@ -444,6 +446,7 @@ class MultiFidelityMLPModel(ProfileMLPModel):
         if missing:
             with simulator_settings(self.low_settings()):
                 y, _, profiles = simulate_with_profiles(rows[missing, :MATERIAL_LENGTH], rows[missing, MATERIAL_LENGTH:], 1)
+            assert profiles is not None  # simulated with profiles
             self.store_low_results(rows[missing], profiles, y)
         return np.stack([self.low_results[key] for key in keys])
 
@@ -504,7 +507,7 @@ class MixingMLPModel(ProfileMLPModel):
         self.network = None
         self.scaling = {}
 
-    def build(self, n_slices: int):
+    def build(self, n_slices: int):  # type: ignore[override]  # its own architecture; fit and load_files are overridden, so ProfileMLPModel's calls of build never reach it
         import keras
         from keras import ops
 
@@ -600,6 +603,7 @@ class MixingMLPModel(ProfileMLPModel):
     def predict_outputs(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """The predicted profiles, shape (n, 2, slices), the quality NaN without the quality output, and F1, shape (n,)."""
         scaled = self.scale_inputs(x)
+        assert self.network is not None, "the model is not trained or loaded"
         if len(scaled) <= PREDICT_BATCH_SIZE:
             output = np.asarray(self.network(scaled, training=False))
         else:
@@ -624,8 +628,9 @@ class MixingMLPModel(ProfileMLPModel):
         return np.column_stack([f1, f2])
 
     def save_files(self, directory: Path):
+        assert self.network is not None, "the model is not trained or loaded"
         self.network.save_weights(directory / "model.weights.h5")  # the architecture comes from the parameters
-        np.savez(directory / "scaling.npz", **self.scaling)
+        np.savez(directory / "scaling.npz", **self.scaling)  # type: ignore[arg-type]  # numpy stub: **kwds is also matched against allow_pickle: bool
 
     def load_files(self, directory: Path):
         limit_keras_threads()

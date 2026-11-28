@@ -181,6 +181,8 @@ def test_the_transfer_test_runs_per_material_and_averages():
     result = run_transfer_test(model, "S2", reference, TransferConfig(seeds=(1,), population_size=6, evaluations=12, repeats=2, n_jobs=1))
 
     assert result.metrics["materials"] == 2
+    assert result.material_index is not None
+    assert result.chevron is not None
     assert set(result.material_index) == {0, 1}
     assert result.chevron.shape == (2, 2)
     assert result.metrics["hv_ratio_material_min"] <= result.metrics["hv_ratio"]

@@ -30,7 +30,7 @@ def evaluate_dataset(model: Model, dataset: Dataset, scope: str) -> SetResult:
             metrics[f"{objective}/{name}"] = value
         if noise:
             metrics[f"{objective}/r2_ceiling"] = noise[objective]["r2_ceiling_labels"]
-            metrics[f"{objective}/noise_sd"] = noise_sd
+            metrics[f"{objective}/noise_sd"] = noise[objective]["noise_sd"]
     return SetResult(dataset.y, y_pred, metrics)
 
 

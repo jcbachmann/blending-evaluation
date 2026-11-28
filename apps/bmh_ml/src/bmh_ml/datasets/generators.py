@@ -15,7 +15,7 @@ def random_depositions(n: int, rng: np.random.Generator) -> np.ndarray:
     return rng.uniform(X_MIN, X_MAX, (n, DEPOSITION_LENGTH))
 
 
-def random_materials(n: int, rng: np.random.Generator) -> np.ndarray:
+def random_materials(n: int, rng: np.random.Generator | None) -> np.ndarray:
     return np.array([generate_material_variables(MATERIAL_LENGTH, MATERIAL_MIN, MATERIAL_MAX, rng=rng) for _ in range(n)])
 
 
@@ -39,10 +39,10 @@ def stress_depositions(rng: np.random.Generator, n_random_binary: int = 200) -> 
         patterns += [low + (high - low) * stair, high - (high - low) * stair]
     patterns += [np.where(position < n // 2, low, high), np.where(position < n // 2, high, low)]
     patterns += [np.where(rng.random(n) < 0.5, low, high) for _ in range(n_random_binary)]
-    patterns = np.array(patterns, dtype=float)
+    array = np.array(patterns, dtype=float)
     # Some patterns coincide (e.g. two steps and the two halves), keep the first of each in the original order
-    _, first = np.unique(patterns, axis=0, return_index=True)
-    return patterns[np.sort(first)]
+    _, first = np.unique(array, axis=0, return_index=True)
+    return array[np.sort(first)]
 
 
 def get_file_hash(path: Path) -> str:

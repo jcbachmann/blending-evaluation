@@ -103,8 +103,8 @@ def import_results(name: str, results: list[Path], inputs: Path | None = None, r
     dataset = concatenate_datasets(name, datasets)
     sources = [part.source for part in datasets]
     common = {key: value for key, value in sources[0].items() if key != "files" and all(source.get(key) == value for source in sources)}
-    noise = [part.y_noise_sd for part in datasets]
-    y_noise_sd = np.vstack(noise) if all(sd is not None for sd in noise) else None
+    noise = [part.y_noise_sd for part in datasets if part.y_noise_sd is not None]
+    y_noise_sd = np.vstack(noise) if len(noise) == len(datasets) else None
     return dataclasses.replace(dataset, y_noise_sd=y_noise_sd, source={**common, "files": [file for source in sources for file in source["files"]]})
 
 

@@ -14,9 +14,13 @@ import logging
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 from pymoo.core.callback import Callback
+
+if TYPE_CHECKING:
+    from bmh_ml.models.base import Model
 
 SHARES = (0.2, 0.3, 0.5)
 
@@ -81,7 +85,8 @@ def get_check_metrics(generations: list[Generation], predicted: list[np.ndarray]
     from scipy.stats import spearmanr
 
     rng = np.random.default_rng(seed)
-    hits, joining, correlations = dict.fromkeys(SHARES, 0), 0, {0: [], 1: []}
+    hits, joining = dict.fromkeys(SHARES, 0), 0
+    correlations: dict[int, list[float]] = {0: [], 1: []}
     offspring = 0
     for generation, prediction in zip(generations, predicted, strict=True):
         truth = joins_front(generation.parents_f, generation.offspring_f)
@@ -101,7 +106,7 @@ def get_check_metrics(generations: list[Generation], predicted: list[np.ndarray]
     return metrics
 
 
-_MODELS: dict[str, object] = {}  # models loaded by this process, by directory
+_MODELS: dict[str, "Model"] = {}  # models loaded by this process, by directory
 
 
 @dataclass
@@ -182,7 +187,7 @@ def save_generations(path: Path, runs: list[list[Generation]]) -> None:
                 arrays["role"].append(np.full(len(x), role))  # 0 parents, 1 offspring
                 arrays["x"].append(x)
                 arrays["f"].append(f)
-    np.savez_compressed(path, **{name: np.concatenate(value) for name, value in arrays.items()})
+    np.savez_compressed(path, **{name: np.concatenate(value) for name, value in arrays.items()})  # type: ignore[arg-type]  # numpy stub: **kwds is also matched against allow_pickle: bool
 
 
 def run_check(run_ids: list[str], references: list[str], seed_population: list[str], evaluations: int, seed: int, population_size: int = 100) -> str:
@@ -202,7 +207,8 @@ def run_check(run_ids: list[str], references: list[str], seed_population: list[s
     runs = run_parallel(record_refinement, tasks, min(get_cpu_count(), len(tasks)), threads=1)
 
     mlflow = configure_mlflow()
-    metrics, names = {}, []
+    metrics: dict[str, float] = {}
+    names: list[str] = []
     for run_id in run_ids:
         name = mlflow.get_run(run_id).info.run_name
         names.append(name)

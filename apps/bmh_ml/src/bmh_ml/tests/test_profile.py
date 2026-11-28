@@ -7,6 +7,7 @@ from bmh_ml.datasets.manifest import Dataset, concatenate_datasets
 from bmh_ml.datasets.simulate import build_dataset, simulate_with_profiles
 from bmh_ml.datasets.store import load_bundle, load_dataset, save_dataset
 from bmh_ml.evaluation.profile import get_ideal_volumes, get_profile_objectives
+from bmh_ml.models.keras_models import ProfileMLPModel
 from bmh_ml.models.registry import create_model, load_model
 from bmh_ml.settings import PROFILE_LENGTH, TOTAL_VOLUME
 
@@ -39,6 +40,7 @@ def test_the_profile_of_repeated_simulations_is_their_mean(simulated):
     y, noise_sd, profiles = simulate_with_profiles(material, deposition[:3], repeats=4, n_jobs=1)
 
     assert noise_sd is not None
+    assert profiles is not None
     assert np.allclose(profiles[:, 0].sum(axis=1), TOTAL_VOLUME, rtol=0.02)  # the reclaimed volume is the stacked volume
     # F2 is a norm of (almost) a linear function of the volumes, so the F2 of the mean profile is at most the mean F2 (Jensen); F1 weights
     # the quality with varying volumes and has no such bound
@@ -64,10 +66,14 @@ def test_profiles_are_stored_with_the_dataset_and_in_its_hash(simulated):
 
     loaded = load_dataset(save_dataset(with_profiles))
 
+    assert loaded.profiles is not None
+    assert with_profiles.profiles is not None
     assert loaded.profiles.dtype == np.float16
     assert np.array_equal(loaded.profiles, with_profiles.profiles)
     assert with_profiles.content_hash() != without.content_hash()
-    assert concatenate_datasets("both", [with_profiles, with_profiles]).profiles.shape == (60, 2, PROFILE_LENGTH)
+    both = concatenate_datasets("both", [with_profiles, with_profiles]).profiles
+    assert both is not None
+    assert both.shape == (60, 2, PROFILE_LENGTH)
     assert concatenate_datasets("mixed", [with_profiles, without]).profiles is None
     with pytest.raises(ValueError, match="profiles"):
         Dataset("p", "random", 0, 1, material, deposition, y, profiles=profiles[:, :, :10])
@@ -95,6 +101,7 @@ def test_the_profile_model_learns_the_profiles_and_survives_saving(tmp_path):
     train = build_dataset("t", "random", 0, material, random_depositions(300, rng), n_jobs=1, with_profiles=True)
     val = build_dataset("v", "random", 0, material, random_depositions(60, rng), repeats=4, n_jobs=1, with_profiles=True)  # repeats: noise correction
     model = create_model("profile_mlp", width=64, depth=2, epochs=100, patience=10, batch_size=64, objective_weight=0.0)  # the profile path alone
+    assert isinstance(model, ProfileMLPModel)
 
     with pytest.raises(ValueError, match="profiles"):
         model.fit(train.deposition, train.y, val.deposition, val.y, seed=0)
@@ -138,6 +145,7 @@ def test_the_noise_correction_comes_from_repeated_data_alone(simulated):
 
     material, deposition, *_ = simulated
     y, _, profiles = simulate_with_profiles(material, deposition[:20], repeats=8, n_jobs=1)
+    assert profiles is not None
 
     correction = get_noise_correction(profiles, y, repeats=8)
 
@@ -200,6 +208,7 @@ def test_models_relative_to_the_material_scale_f1_with_it_and_survive_saving(nam
     train, val = many_materials
     x, x_val = train.features("S2"), val.features("S2")
     model = create_model(name, width=32, depth=2, epochs=20, batch_size=64, **params)
+    assert isinstance(model, ProfileMLPModel)
 
     info = model.fit(x, train.y, x_val, val.y, seed=0, profiles_train=train.profiles, profiles_val=val.profiles, val_repeats=2)
     prediction = model.predict(x_val)
@@ -225,6 +234,7 @@ def test_the_mixing_model_learns_f1_of_unseen_materials():
     val = build_dataset("v", "random", 0, random_materials(100, rng), random_depositions(100, rng), repeats=2, n_jobs=1, with_profiles=True)
     x, x_val = train.features("S2"), val.features("S2")
     model = create_model("mixing_mlp", width=64, depth=2, rank=8, epochs=60, patience=10, batch_size=64)
+    assert isinstance(model, ProfileMLPModel)
 
     model.fit(x, train.y, x_val, val.y, seed=0, profiles_train=train.profiles, profiles_val=val.profiles, val_repeats=2)
     prediction = model.predict(x_val)
@@ -237,6 +247,7 @@ def test_scaling_by_the_material_needs_the_material_in_the_features(simulated):
     pytest.importorskip("keras")
     _, deposition, y, _, profiles = simulated
     model = create_model("profile_mlp", width=8, depth=1, epochs=1, material_scaling=True)
+    assert isinstance(model, ProfileMLPModel)
 
     with pytest.raises(ValueError, match="scope S2"):
         model.fit(deposition, y, deposition, y, seed=0, profiles_train=profiles, profiles_val=profiles)

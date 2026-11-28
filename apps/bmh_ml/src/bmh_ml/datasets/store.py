@@ -25,7 +25,7 @@ def save_dataset(dataset: Dataset) -> str:
         arrays["y_noise_sd"] = dataset.y_noise_sd
     if dataset.profiles is not None:
         arrays["profiles"] = dataset.profiles
-    np.savez_compressed(temporary / "data.npz", **arrays)
+    np.savez_compressed(temporary / "data.npz", **arrays)  # type: ignore[arg-type]  # numpy stub: **kwds is also matched against allow_pickle: bool
     (temporary / "manifest.json").write_text(manifest_to_json(dataset.manifest()))
     temporary.rename(directory)
     return dataset_id

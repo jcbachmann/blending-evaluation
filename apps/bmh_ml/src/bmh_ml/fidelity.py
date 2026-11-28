@@ -35,7 +35,7 @@ def get_paired_metrics(low: Dataset, high: Dataset) -> dict[str, float]:
     rmse of the high level against the low one, the rmse relative to the spread of the objective."""
     if not (np.array_equal(low.deposition, high.deposition) and np.array_equal(low.full_material(), high.full_material())):
         raise ValueError(f"{low.name} and {high.name} do not have the same inputs; build both bundles with the same seed and sizes")
-    metrics = {}
+    metrics: dict[str, float] = {}
     for i, objective in enumerate(OBJECTIVES):
         a, b = low.y[:, i], high.y[:, i]
         tail = a <= np.quantile(a, TAIL)
@@ -82,7 +82,7 @@ def compare_fronts(own_bundle: Bundle, other_set: str = "T6x") -> dict[str, floa
 
 def get_fidelity_metrics(low: Bundle, high: Bundle, low_cross: Bundle) -> dict[str, float]:
     """All comparisons between two levels: the random test sets, and the fronts at each level."""
-    metrics = {}
+    metrics: dict[str, float] = {}
     for name in RANDOM_SETS:
         if name in low.tests and name in high.tests:
             pair = get_paired_metrics(load_dataset(low.tests[name]), load_dataset(high.tests[name]))

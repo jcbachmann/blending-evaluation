@@ -116,7 +116,7 @@ def skip_unless_built_with(simulator: str):
     from bmh.simulation.bsl_blending_simulator import simulate_batch
 
     try:
-        simulate_batch(np.zeros((1, 1, 4)), ["x", "z", "volume", "quality"], BED_SIZE_X, BED_SIZE_Z, **{simulator: True})
+        simulate_batch(np.zeros((1, 1, 4)), ["x", "z", "volume", "quality"], BED_SIZE_X, BED_SIZE_Z, **{simulator: True})  # type: ignore[arg-type]  # mypy matches the one-key dict against every keyword, the key names a bool flag
     except (TypeError, RuntimeError):
         pytest.skip(f"blending_simulator_lib built without the {simulator} simulator")
 
@@ -179,7 +179,7 @@ def test_bmh_stack_reclaim_drops_like_bmh_ml(simulator):
         material=generate_material(material_variables, total_volume=2500.0),
         deposition=generate_deposition(deposition_variables, bed_size_x=BED_SIZE_X, bed_size_z=BED_SIZE_Z),
     )
-    reclaimed = BslBlendingSimulator(bed_size_x=BED_SIZE_X, bed_size_z=BED_SIZE_Z, reclaimincrement=1.0, **{simulator: True}).stack_reclaim(material_deposition)
+    reclaimed = BslBlendingSimulator(bed_size_x=BED_SIZE_X, bed_size_z=BED_SIZE_Z, reclaimincrement=1.0, **{simulator: True}).stack_reclaim(material_deposition)  # type: ignore[arg-type]  # mypy matches the one-key dict against every keyword, the key names a bool flag
     volume = reclaimed.data["volume"].to_numpy()
     # the same drops give the same reclaimed volumes; bmh_ml evaluates the slices between x = 0 and the bed length
     np.testing.assert_allclose(volume[volume > 0].sum(), profile[0].sum())

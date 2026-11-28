@@ -30,13 +30,17 @@ def objectives() -> list[list[float]]:
 def test_a_stored_material_is_used():
     data = {"material_variables": MATERIAL.tolist(), "variables": deposition_variables()}
 
-    assert transform.get_result_material(data).tolist() == MATERIAL.tolist()
+    material = transform.get_result_material(data)
+    assert material is not None
+    assert material.tolist() == MATERIAL.tolist()
 
 
 def test_results_on_the_surrogate_contain_their_material_in_the_variables():
     data = {"variables": surrogate_variables(MATERIAL)}
 
-    assert transform.get_result_material(data).tolist() == MATERIAL.tolist()
+    material = transform.get_result_material(data)
+    assert material is not None
+    assert material.tolist() == MATERIAL.tolist()
 
 
 def test_variables_with_more_than_one_material_are_an_error():
@@ -85,7 +89,7 @@ def test_caches_of_older_versions_without_material_are_ignored(tmp_path):
 
 def test_recompute_cached_computes_once_per_material(tmp_path):
     path = str(tmp_path / "result.json")
-    calls = []
+    calls: list[int] = []
 
     def compute(variables):
         calls.append(len(calls))
@@ -117,7 +121,7 @@ def fake_simulation(used: list, materials: np.ndarray, depositions: np.ndarray) 
 @pytest.mark.usefixtures("no_plots")
 def test_results_on_the_surrogate_are_recomputed_for_the_material_they_were_made_for(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    used = []
+    used: list[np.ndarray] = []
     monkeypatch.setattr(transform, "evaluate_sims_with_profiles", lambda materials, depositions, *_a, **_k: fake_simulation(used, materials, depositions))
     write_result(tmp_path / "output" / "lstm_model", "old_format.json", variables=surrogate_variables(OTHER_MATERIAL))  # no stored material
 
@@ -130,7 +134,7 @@ def test_results_on_the_surrogate_are_recomputed_for_the_material_they_were_made
 @pytest.mark.usefixtures("no_plots")
 def test_results_on_the_surrogate_with_only_the_depositions_are_recomputed_for_their_stored_material(tmp_path, monkeypatch, caplog):
     monkeypatch.chdir(tmp_path)
-    used = []
+    used: list[np.ndarray] = []
     monkeypatch.setattr(transform, "evaluate_sims_with_profiles", lambda materials, depositions, *_a, **_k: fake_simulation(used, materials, depositions))
     write_result(tmp_path / "output" / "lstm_model", "new_format.json", variables=deposition_variables(), material_variables=OTHER_MATERIAL.tolist())
 
@@ -179,9 +183,14 @@ def test_results_on_the_simulation_use_their_stored_material_and_the_fallback_on
 
 
 def test_the_simulation_recomputes_all_depositions_of_a_result_in_one_call(monkeypatch):
-    calls = []
+    calls: list[int] = []
     original = transform.evaluate_sims_with_profiles
-    monkeypatch.setattr(transform, "evaluate_sims_with_profiles", lambda m, d, *a, **k: (calls.append(len(d)), original(m, d, *a, **k))[1])
+
+    def counting(m, d, *a, **k):
+        calls.append(len(d))
+        return original(m, d, *a, **k)
+
+    monkeypatch.setattr(transform, "evaluate_sims_with_profiles", counting)
 
     recomputed = transform.compute_with_simulation(np.array(deposition_variables()), MATERIAL)
 

@@ -213,14 +213,16 @@ def simulator_baseline(
 
     if references:
         reference, scope = load_references(references)
-        params = {"references": " ".join(references), "scope": scope}
+        params: dict[str, str | int] = {"references": " ".join(references), "scope": scope}
     else:
+        assert bundle_name is not None, "simulator_baseline needs a bundle or references"
         bundle = load_bundle(bundle_name)
         use_bundle_simulator(bundle)
         reference, scope = load_dataset(bundle.tests[config.reference_set]), bundle.scope
         params = {"bundle": bundle.name, "scope": scope}
     initial = load_initial_populations(seed_population) if seed_population else None
     if initial:
+        assert seed_population is not None  # the starting populations come from it
         missing = [material for material, _ in split_by_material(reference) if material[0].tobytes() not in initial]
         if missing:
             raise ValueError(f"{len(missing)} materials of the references have no starting population in {seed_population}")
@@ -232,7 +234,9 @@ def simulator_baseline(
             params |= {"prescreen": " ".join(prescreen), "prescreen_candidates": candidates, "prescreen_simulated": simulated}
         result = run_simulator_baseline(reference, config, initial, screen)
     mlflow = configure_mlflow()
-    name = f"simulator-nsga3-{config.evaluations}" + (f"-{label}" if label else "") + (get_seeded_suffix(seed_population) if initial else "")
+    name = (
+        f"simulator-nsga3-{config.evaluations}" + (f"-{label}" if label else "") + (get_seeded_suffix(seed_population) if initial and seed_population else "")
+    )
     if prescreen:
         name += f"-prescreened-{candidates}to{simulated}"
     with mlflow.start_run(experiment_id=get_experiment_id(get_experiment_name(scope)), run_name=name) as run:

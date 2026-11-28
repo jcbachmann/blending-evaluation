@@ -50,7 +50,7 @@ def main(args: argparse.Namespace):
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO)
 
     # Expand file patterns
-    files = []
+    files: list[str] = []
     for pattern in args.files:
         # Skip the cache files written by transform_optimization_results, they are not optimization results
         files.extend(file for file in glob(pattern) if "_recomputed_" not in Path(file).name)
