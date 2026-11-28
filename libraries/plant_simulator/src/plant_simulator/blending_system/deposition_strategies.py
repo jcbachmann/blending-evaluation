@@ -6,7 +6,7 @@ class DepositionStrategy:
         pass
 
     def get_pos(self, _timestamp: float, stockpile: Stockpile) -> tuple[float, float]:
-        pass
+        raise NotImplementedError
 
 
 class DepositionStrategyTimeChevron(DepositionStrategy):

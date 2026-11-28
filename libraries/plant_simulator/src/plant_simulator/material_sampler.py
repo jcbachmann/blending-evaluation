@@ -11,7 +11,7 @@ from .material_handler import MaterialHandler
 def average_sample_group(sample_group: list[list[float]]) -> list[float]:
     regroup: list[list[float]] = list(map(list, zip(*sample_group, strict=False)))
 
-    average = [np.average(regroup[0])]
+    average: list[float] = [np.average(regroup[0])]
     for i in range(1, len(regroup), 2):
         average += [np.average(regroup[i]), np.average(regroup[i + 1], weights=regroup[i]) if sum(regroup[i]) > 0 else 0]
 
@@ -40,7 +40,7 @@ def calculate_stats(start, samples, columns) -> dict[str, float]:
             ]
         )
 
-        non_zero = np.array(regroup[i + 1])[np.nonzero(regroup[i])]
+        non_zero = np.array(regroup[i + 1])[np.nonzero(np.asarray(regroup[i]))]
         is_zero = sum(regroup[i]) > 0
         q_average, q_std = weighted_avg_and_std(regroup[i + 1], weights=regroup[i]) if is_zero else (0, 0)
         data.extend(

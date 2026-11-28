@@ -43,8 +43,10 @@ class MainWindow(QMainWindow):
 
         # Add menu
         main_menu = self.menuBar()
+        assert main_menu is not None
 
         file_menu = main_menu.addMenu("&File")
+        assert file_menu is not None
 
         quit_action = QAction("&Quit", self)
         quit_action.setShortcut("Ctrl+Q")
@@ -54,6 +56,7 @@ class MainWindow(QMainWindow):
         file_menu.addAction(quit_action)
 
         action_menu = main_menu.addMenu("&Action")
+        assert action_menu is not None
 
         save_png_action = QAction("Save Figures as PNG", self)
         save_png_action.setStatusTip("Save Figures to PNG Files")
@@ -70,8 +73,8 @@ class MainWindow(QMainWindow):
         self.statusBar()
 
         # Setup main layout
-        horizontal_splitter = QSplitter(Qt.Vertical)
-        self.main_figures = []
+        horizontal_splitter = QSplitter(Qt.Orientation.Vertical)
+        self.main_figures: list[FigureCanvas] = []
 
         def add_main_figure(fig):
             if isinstance(fig, FigureCanvas):
@@ -91,7 +94,7 @@ class MainWindow(QMainWindow):
             if main_figures is not None:
                 add_main_figure(main_figures)
 
-        vertical_splitter = QSplitter(Qt.Horizontal)
+        vertical_splitter = QSplitter(Qt.Orientation.Horizontal)
 
         self.create_table(testlet_list, entry_list)
         vertical_splitter.addWidget(self.table_widget)

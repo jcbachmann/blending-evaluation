@@ -1,3 +1,5 @@
+from typing import cast
+
 from bmh.simulation.bsl_blending_simulator import BslBlendingSimulator
 from bmh.simulation.mathematical_blending_simulator import MathematicalBlendingSimulator
 from bmh.simulation.smooth_blending_simulator import SmoothBlendingSimulator
@@ -14,7 +16,7 @@ class Stockpile:
         self.stack_time_start: float | None = None
         self.stack_time_end: float | None = None
         self._stacking_finished = False
-        self.reclaimed_buffer = None
+        self.reclaimed_buffer: list[list[float | list[float]]] | None = None
         self.reclaimer_position = 0.0
 
         self.simulator = {
@@ -64,12 +66,15 @@ class Stockpile:
             first_index = int(old_pos_index)
             last_index = min(int(new_pos_index), len(self.reclaimed_buffer) - 1)
 
-            volume, q = 0, 0
+            volume: float = 0
+            q: float = 0
             for i in range(first_index, last_index + 1):
                 factor = min(float(i) + 1, new_pos_index) - max(float(i), old_pos_index)
                 d = self.reclaimed_buffer[i]
-                volume += factor * d[1]
-                q += factor * d[1] * d[2][0]
+                d_volume = cast("float", d[1])
+                d_parameter = cast("list[float]", d[2])
+                volume += factor * d_volume
+                q += factor * d_volume * d_parameter[0]
 
             if volume > 0:
                 q /= volume

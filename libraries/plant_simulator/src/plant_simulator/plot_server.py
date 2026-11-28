@@ -1,11 +1,12 @@
 import logging
 import threading
+from typing import TYPE_CHECKING, cast
 
 from bokeh.application import Application
 from bokeh.application.handlers import FunctionHandler
 from bokeh.document import Document
 from bokeh.layouts import gridplot
-from bokeh.models import ColumnDataSource, CustomJSTickFormatter, Range1d
+from bokeh.models import ColumnDataSource, CustomJSTickFormatter, DataRange1d, Range1d
 
 # noinspection PyUnresolvedReferences
 from bokeh.palettes import Category10
@@ -14,17 +15,22 @@ from bokeh.server.server import Server
 from pandas import DataFrame
 from tornado.ioloop import IOLoop
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 
 def create_live_graphs(source, palette, columns):
-    p_live_q = figure(
+    p_live_q = figure(  # type: ignore[call-arg]  # possible bug: plot_height was removed in Bokeh 3 (now height); the other options are not in the figure stub
         plot_height=300,
         tools="xpan,xwheel_zoom,reset",
         x_axis_type=None,
         y_axis_label="Quality",
     )
-    p_live_q.x_range.follow = "end"
-    p_live_q.x_range.follow_interval = 86400000
-    p_live_q.x_range.range_padding = 0
+    # The default x range of a figure is a DataRange1d
+    x_range = cast("DataRange1d", p_live_q.x_range)
+    x_range.follow = "end"
+    x_range.follow_interval = 86400000
+    x_range.range_padding = 0
 
     i = 0
     for col in columns:
@@ -39,10 +45,10 @@ def create_live_graphs(source, palette, columns):
         return (100 * tick).toFixed(1) + ' %'
     """
     )
-    p_live_q.y_range = Range1d(0.25, 0.37)
+    p_live_q.y_range = Range1d(start=0.25, end=0.37)
 
     # Live tph graph
-    p_live_tph = figure(
+    p_live_tph = figure(  # type: ignore[call-arg]  # possible bug: plot_height was removed in Bokeh 3 (now height); the other options are not in the figure stub
         plot_height=250,
         x_range=p_live_q.x_range,
         tools="xpan,xwheel_zoom,reset",
@@ -60,7 +66,7 @@ def create_live_graphs(source, palette, columns):
 
 
 def create_stats_graphs(source, palette, p_reference, columns):
-    p_stats_q = figure(
+    p_stats_q = figure(  # type: ignore[call-arg]  # possible bug: plot_height was removed in Bokeh 3 (now height); the other options are not in the figure stub
         plot_height=300,
         x_range=p_reference.x_range,
         tools="xpan,xwheel_zoom,reset",
@@ -85,10 +91,10 @@ def create_stats_graphs(source, palette, p_reference, columns):
             return (100 * tick).toFixed(1) + ' %'
         """
     )
-    p_stats_q.y_range = Range1d(0.25, 0.37)
+    p_stats_q.y_range = Range1d(start=0.25, end=0.37)
 
     # Stats tph graph
-    p_stats_tph = figure(
+    p_stats_tph = figure(  # type: ignore[call-arg]  # possible bug: plot_height was removed in Bokeh 3 (now height); the other options are not in the figure stub
         plot_height=250,
         x_range=p_reference.x_range,
         tools="xpan,xwheel_zoom,reset",
@@ -132,8 +138,8 @@ class PlotServer:
     PORT = 5001
 
     def __init__(self, columns):
-        self.live_data_callback = None
-        self.stats_data_callback = None
+        self.live_data_callback: Callable[[int], dict[str, list[float]]] | None = None
+        self.stats_data_callback: Callable[[int], dict[str, list[float]]] | None = None
         self.columns = columns
         self.logger = logging.getLogger(__name__)
 
@@ -153,7 +159,7 @@ class PlotServer:
         p_live_q, p_live_tph = create_live_graphs(live_source, palette, self.columns)
         # p_stats_q, p_stats_tph = create_stats_graphs(stats_source, palette, p_live_q, self.columns)
         doc.add_root(
-            gridplot(
+            gridplot(  # type: ignore[call-overload]  # possible bug: plot_width was removed from gridplot in Bokeh 3 (now width)
                 [
                     [p_live_q],
                     [p_live_tph],
@@ -168,10 +174,11 @@ class PlotServer:
         # Periodically update graphs
         def update():
             live_start = len(live_source.data["time"])
+            assert self.live_data_callback is not None
             live_data = self.live_data_callback(live_start)
             if "time" in live_data:
                 live_data["time"] = [t * 1000 for t in live_data["time"]]
-                live_source.stream(live_data, 57600)
+                live_source.stream(live_data, 57600)  # type: ignore[arg-type]  # the stub expects an invariant dict of a value union; a dict of lists is valid
 
             # stats_start = len(stats_source.data['time'])
             # stats_data = self.stats_data_callback(stats_start)

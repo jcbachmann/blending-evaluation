@@ -19,11 +19,10 @@ class ObjectivesScatterCanvas(ExpandingFigureCanvas):
         # Setup interactive figure
         fig, self.ax = plt.subplots()
         super().__init__(fig)
-        self.figure.pan_zoom = PanAndZoom(self.figure)
+        self.figure.pan_zoom = PanAndZoom(self.figure)  # type: ignore[attr-defined]  # keeps a reference to the interaction on the figure
 
         # Setup plot
-        # noinspection PyUnresolvedReferences
-        self.colormap = plt.cm.winter
+        self.colormap = plt.colormaps["winter"]
         self.norm = plt.Normalize(0, len(all_objectives.index) - 1)
         self.sc = self.ax.scatter(
             x=all_objectives[all_objectives.columns[0]],
@@ -88,9 +87,11 @@ class ObjectivesScatterCanvas(ExpandingFigureCanvas):
             cont, ind = self.sc.contains(event)
             if cont:
                 index = ind["ind"][0]
-                self.hover_annotation.xy = self.sc.get_offsets()[index]
+                self.hover_annotation.xy = self.sc.get_offsets()[index]  # type: ignore[index, assignment]  # get_offsets returns an ndarray and xy accepts its rows; stubs too loose/narrow
                 self.hover_annotation.set_text(str(index))
-                self.hover_annotation.get_bbox_patch().set_edgecolor(self.colormap(self.norm(index)))
+                bbox_patch = self.hover_annotation.get_bbox_patch()
+                assert bbox_patch is not None
+                bbox_patch.set_edgecolor(self.colormap(self.norm(index)))
                 self.hover_annotation.set_visible(True)
                 self.draw_idle()
                 if not self.permanent_annotation.get_visible() and self.selection_callback:
@@ -104,9 +105,11 @@ class ObjectivesScatterCanvas(ExpandingFigureCanvas):
         if event.mouseevent.dblclick:
             index = event.ind[0]
             self.logger.info(f"Picked item with index {index}")
-            self.permanent_annotation.xy = self.sc.get_offsets()[index]
+            self.permanent_annotation.xy = self.sc.get_offsets()[index]  # type: ignore[index, assignment]  # get_offsets returns an ndarray and xy accepts its rows; stubs too loose/narrow
             self.permanent_annotation.set_text(str(index))
-            self.permanent_annotation.get_bbox_patch().set_edgecolor(self.colormap(self.norm(index)))
+            bbox_patch = self.permanent_annotation.get_bbox_patch()
+            assert bbox_patch is not None
+            bbox_patch.set_edgecolor(self.colormap(self.norm(index)))
             self.permanent_annotation.set_visible(True)
             self.draw_idle()
             if self.selection_callback:

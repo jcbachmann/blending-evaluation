@@ -55,9 +55,14 @@ Known limitations:
 import logging
 import math
 import weakref
+from typing import TYPE_CHECKING, Any
 
 import matplotlib.pyplot as _plt
 import numpy
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.backend_bases import MouseEvent
 
 
 class MplInteraction:
@@ -67,8 +72,8 @@ class MplInteraction:
         """Initializer
         :param Figure figure: The matplotlib figure to attach the behavior to.
         """
-        self._fig_ref = weakref.ref(figure)
-        self._cids = []
+        self._fig_ref: weakref.ReferenceType[Any] | None = weakref.ref(figure)
+        self._cids: list[int] = []
 
     def __del__(self):
         self.disconnect()
@@ -103,7 +108,8 @@ class MplInteraction:
         :return: Axes for which to update xlimits and ylimits
         :rtype: 2-tuple of set (xaxes, yaxes)
         """
-        x_axes, y_axes = set(), set()
+        x_axes: set[Axes] = set()
+        y_axes: set[Axes] = set()
 
         # Go through all axes to enable zoom for multiple axes subplots
         for ax in self.figure.axes:
@@ -229,8 +235,8 @@ class PanAndZoom(ZoomOnWheel):
         self._add_connection("motion_notify_event", self._on_mouse_motion)
 
         self._pressed_button = None  # To store active button
-        self._axes = None  # To store x and y axes concerned by interaction
-        self._event = None  # To store reference event during interaction
+        self._axes: tuple[set[Axes], set[Axes]] | None = None  # To store x and y axes concerned by interaction
+        self._event: MouseEvent | None = None  # To store reference event during interaction
 
     @staticmethod
     def _pan_update_limits(ax, axis_id, event, last_event):
@@ -249,7 +255,7 @@ class PanAndZoom(ZoomOnWheel):
 
         if scale == "linear":
             delta = data[axis_id] - last_data[axis_id]
-            new_lim = lim[0] - delta, lim[1] - delta
+            new_lim: tuple[float, float] | list[float] = lim[0] - delta, lim[1] - delta
         elif scale == "log":
             try:
                 delta = math.log10(data[axis_id]) - math.log10(last_data[axis_id])
@@ -273,6 +279,7 @@ class PanAndZoom(ZoomOnWheel):
             if self._event is None:
                 return
 
+            assert self._axes is not None
             if event.x != self._event.x:
                 for ax in self._axes[0]:
                     xlim = self._pan_update_limits(ax, 0, event, self._event)
@@ -292,12 +299,14 @@ class PanAndZoom(ZoomOnWheel):
         if event.name == "button_press_event":  # begin drag
             self._event = event
             self._patch = _plt.Rectangle(xy=(event.xdata, event.ydata), width=0, height=0, fill=False, linewidth=1.0, linestyle="solid", color="black")
-            self._event.inaxes.add_patch(self._patch)
+            event.inaxes.add_patch(self._patch)
 
         elif event.name == "button_release_event":  # end drag
             self._patch.remove()
             del self._patch
 
+            assert self._event is not None
+            assert self._axes is not None
             if abs(event.x - self._event.x) < 3 or abs(event.y - self._event.y) < 3:
                 return  # No zoom when points are too close
 
@@ -374,7 +383,7 @@ class PanAndZoom(ZoomOnWheel):
 def figure_pz(*args, **kwargs):
     """matplotlib.pyplot.figure with pan and zoom interaction"""
     fig = _plt.figure(*args, **kwargs)
-    fig.pan_zoom = PanAndZoom(fig)
+    fig.pan_zoom = PanAndZoom(fig)  # type: ignore[attr-defined]  # keeps a reference to the interaction on the figure
     return fig
 
 

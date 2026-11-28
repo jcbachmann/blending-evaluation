@@ -23,13 +23,17 @@ class Plant:
         self.logger.debug("-----------------------------------------------------")
 
     def evaluate(self):
+        assert self.sampler is not None
         self.sampler.evaluate()
 
     def get_diff_live(self, start):
+        assert self.sampler is not None
         return self.sampler.get_diff_live(start)
 
     def get_diff_stats(self, start):
+        assert self.sampler is not None
         return self.sampler.get_diff_stats(start)
 
     def get_columns(self):
+        assert self.sampler is not None
         return self.sampler.get_columns()

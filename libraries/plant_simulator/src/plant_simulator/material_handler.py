@@ -1,12 +1,16 @@
 import logging
 import random
 from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING
 
 import numpy as np
 
+if TYPE_CHECKING:
+    from graphviz import Digraph
+
 
 class MaterialHandler(ABC):
-    dot = None
+    dot: "Digraph | None" = None
 
     def __init__(self, label: str, plant, shape=None):
         self.label = label

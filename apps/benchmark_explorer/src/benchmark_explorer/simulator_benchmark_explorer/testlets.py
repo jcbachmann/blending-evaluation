@@ -1,4 +1,5 @@
 import math
+from typing import cast
 
 from bmh.benchmark.reference_meta import ReferenceMeta
 from data_explorer.rating import Rater, RaterColorScale
@@ -21,7 +22,7 @@ def get_correlation(standard_reference: ReferenceMeta, evaluation_reference: Ref
     if len(a.index) != len(b.index):
         raise ValueError("Index length does not match")  # TODO
 
-    return pearsonr(a["parameter"].values, b["parameter"].values)[0]  # TODO make work with more parameters
+    return cast("float", pearsonr(a["parameter"].values, b["parameter"].values)[0])  # TODO make work with more parameters
 
 
 class CorrelationTestlet(Testlet):
@@ -33,6 +34,7 @@ class CorrelationTestlet(Testlet):
         return str(self.evaluation)
 
     def evaluate(self, standard_reference: ReferenceMeta):
+        assert self.evaluation.references is not None
         if standard_reference.identifier not in self.evaluation.references:
             return None, "-"
         value = get_correlation(standard_reference, self.evaluation.references[standard_reference.identifier])
@@ -51,6 +53,7 @@ class SimulatorIdentifier(Testlet):
         return "Material"
 
     def evaluate(self, standard_reference: ReferenceMeta):
+        assert self.evaluation.references is not None
         if standard_reference.identifier not in self.evaluation.references:
             return None, "-"
         value = get_correlation(standard_reference, self.evaluation.references[standard_reference.identifier])

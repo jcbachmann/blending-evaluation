@@ -29,6 +29,7 @@ def main(args):
     )
 
     standard = read_evaluation(args.standard)
+    assert standard.references is not None
     evaluations = [read_evaluation(s) for s in args.evaluations]
 
     static_testlets: list[Testlet] = [

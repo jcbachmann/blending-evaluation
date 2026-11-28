@@ -47,5 +47,6 @@ class MyDemoPlant(Plant):
 
         if evaluate:
             # Set up sampling at interesting sampling points
+            assert self.sampler is not None
             self.sampler.put("Chevron 50", out_a_chevron_50)
             self.sampler.put("Pile", out_a_pile)

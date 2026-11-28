@@ -30,6 +30,7 @@ def main(args):
     plant = MyDemoPlant(args.evaluate, args.path)
 
     if args.graph:
+        assert MaterialHandler.dot is not None
         MaterialHandler.dot.render()
 
     if args.evaluate:

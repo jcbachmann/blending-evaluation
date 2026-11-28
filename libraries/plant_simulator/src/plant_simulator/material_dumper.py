@@ -13,10 +13,10 @@ class MaterialDumper(MaterialHandler):
         self.src_gen = self.unpack_src_gen(src)
         self._sample = (0, 0)
         self.path = path
-        self.time_reference = None
-        self.time_limit = None
-        self.buffer = None
-        self.total_volume = None
+        self.time_reference: float
+        self.time_limit: float
+        self.buffer: list[list[str | float]]
+        self.total_volume: float
 
         self.reset_random_limit()
 
