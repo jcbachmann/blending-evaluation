@@ -12,7 +12,5 @@ updates:
       github-actions:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-    commit-message:
-      prefix: "Bump"
 
 # uv.lock is updated by hand with uv lock: Dependabot's resolver fails on the split for TensorFlow on Intel macOS
