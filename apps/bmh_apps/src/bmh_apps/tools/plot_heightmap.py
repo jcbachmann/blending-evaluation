@@ -4,7 +4,6 @@ import csv
 
 import matplotlib.pyplot as plt
 import numpy as np
-from mpl_toolkits.mplot3d import Axes3D
 
 
 def process_file(filename):
@@ -20,7 +19,7 @@ def process_file(filename):
     m = max(depth, length)
     x, y = np.meshgrid(np.arange(depth), np.arange(length))
     fig = plt.figure()
-    ax = Axes3D(fig)
+    ax = fig.add_subplot(projection="3d")
     ax.plot_surface(x, y, np.array(z), cmap="jet", rstride=5, cstride=5)
     ax.auto_scale_xyz([0, m], [0, m], [0, m])
     plt.show()

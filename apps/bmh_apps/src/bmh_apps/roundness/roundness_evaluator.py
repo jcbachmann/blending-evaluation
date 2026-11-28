@@ -2,7 +2,6 @@ import csv
 import logging
 import math
 
-import matplotlib.cm as cm
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -140,7 +139,7 @@ class RoundnessEvaluator:
         return diff / max_total
 
     def plot(self, label, c):
-        color_map = cm.get_cmap("brg")
+        color_map = plt.colormaps["brg"]
         assert self.shapes_range is not None
         min_shape: list[float] | None = None
         max_shape: list[float] | None = None
