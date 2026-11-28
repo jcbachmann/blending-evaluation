@@ -1,8 +1,7 @@
 # Cone simulation
 
 `BlendingSimulatorCone` has no particles. It keeps the surface of the pile on a height grid, and every stacked portion forms a cone at
-the angle of repose over that surface. This is the surface a sandpile at its critical slope reaches when material is poured at a point:
-the continuum limit of the fast simulation's falling particles, without its grid directions.
+the angle of repose over that surface. This is the surface a sandpile at its critical slope reaches when material is poured at a point.
 
 ## Model
 
@@ -36,7 +35,7 @@ in. The slices are one cell long.
 Angle of repose
 : A constructor argument in C++, 45° by default; the command line and the Python bindings use 45°.
 
-`coneFootprintX`, `coneFootprintZ` (`cone_footprint_x`, `cone_footprint_z`; not yet in a release)
+`coneFootprintX`, `coneFootprintZ` (`cone_footprint_x`, `cone_footprint_z`; not in a simulator release yet, so not in the published wheels)
 : Half sizes in m of a rectangle, along and across the bed, on which a portion lands instead of a point, as the stream of a real
   stacker spreads where it lands. The distance $d$ becomes the distance to that rectangle, so the cone gets a flat top of $2 \times$
   `coneFootprintX` by $2 \times$ `coneFootprintZ`. The surface stays exact, deterministic and continuous. Fitted to the calibrated
@@ -62,10 +61,10 @@ a moving stacker into separate piles.
 
 ## Cost
 
-The cost is per portion and per grid cell the portion covers. A chevron stockpile of 2,500 m³ on the 59 m by 20 m bed with continuous
-drops (1,241 drops with 1 m cells, 1,982 with 0.5 m cells) stacked and reclaimed in about 3 ms with 1 m cells and 15 ms with 0.5 m cells
-in the figure run. From 1 m to 0.1 m cells the time grew about 300-fold, much less than the 1,000-fold particle count of the particle
-simulators; see [the cost figure](index.md#cost).
+The cost is per portion and per grid cell the portion covers. A Chevron stockpile of 2,500 m³ on the 59 m by 20 m bed with continuous
+drops (1,241 drops with 1 m cells, 1,982 with 0.5 m cells) takes milliseconds to stack and reclaim. From 1 m to 0.1 m cells the time
+grows about 300-fold, less than the thousandfold particle count of the particle simulators; see
+[the cost figure](index.md#cost).
 
 ## Limits
 

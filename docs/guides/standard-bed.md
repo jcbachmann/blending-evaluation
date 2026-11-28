@@ -15,13 +15,19 @@ The stacking time does not influence a simulation; it only sets the time scale o
 
 ## Core limits
 
-A stockpile with a 45° angle of repose that is as deep as the bed has the radius `bed_size_z / 2`. Its core, the part with a constant
-cross section, reaches from `x = bed_size_z / 2` to `bed_size_x - bed_size_z / 2`, and its toes then reach the ends of the bed.
-{py:func}`~bmh.helpers.bed_setup.get_core_limits` returns these two positions for any bed. They serve two purposes:
+The core of a stockpile is the part with a constant cross section, between the half-cones at its ends; its toes are the lower edges of
+its slopes. A stockpile with a 45° angle of repose that is as deep as the bed has the radius `bed_size_z / 2`. If its core reaches from
+`x = bed_size_z / 2` to `bed_size_x - bed_size_z / 2`, its toes just reach the ends and sides of the bed: this is the largest ideal
+stockpile on the bed, 4,947 m³ on the standard bed. {py:func}`~bmh.helpers.bed_setup.get_core_limits` returns these two positions for
+any bed. They serve two purposes:
 
-- as the limits of the stacker positions, so that the stockpile stays within the bed, away from the ends where the simulators hold the
-  material like walls;
+- as the limits of the stacker positions, so that the stockpile stays within the bed;
 - as `x_min` and `x_max` of the ideal stockpile that F2 compares with ([Evaluate reclaimed material](evaluating.md)).
+
+The ideal stockpile of the standard bed's 2,500 m³ on the core from 10 m to 49 m has a radius and height of 7.32 m, so its toes lie
+2.7 m inside the bed's ends and sides, at x = 2.7 m and 56.3 m and z = 2.7 m and 17.3 m. It does not touch the bed's edges, where the
+simulators hold the material like walls ([Bed and coordinates](../simulators/index.md#bed-and-coordinates)). A deposition within the
+core limits that stacks more at one place than the ideal stockpile can still reach them.
 
 ## Example
 

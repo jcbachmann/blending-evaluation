@@ -15,16 +15,17 @@ One simulator for one stockpile. The positional arguments of the constructor:
 | `heap_world_size_x` | bed length in m |
 | `heap_world_size_z` | bed depth in m |
 | `reclaim_angle` | angle of the reclaimer's cut in degrees |
-| `particles_per_cubic_meter` | resolution: particles, lattice spheres or grid cells of about `particles_per_cubic_meter ** (-1 / 3)` m |
-| `circular` | a circular stockpile, with the stacker moving from the center |
-| `eight_likelihood` | fast simulator: likelihood of looking for a lower column among eight neighbors instead of four |
-| `bulk_density_factor`, `drop_height` | not used by simulators from release 2026.3 on |
+| `particles_per_cubic_meter` | resolution: the particle volume is its inverse; each simulator derives its particle or cell size from it, see [Resolution](../guides/simulating.md#resolution-ppm3) |
+| `circular` | a circular stockpile: the drops keep their bed coordinates, the reclaimer collects by the angle around the bed's center (fast, cone and detailed simulators) |
+| `eight_likelihood` | fast simulator: likelihood of looking for a lower column among eight neighbors instead of four; a negative value selects the likelihood fitted to the particle size (`fitted_eight_likelihood`, simulator release 2026.4 and later) |
+| `bulk_density_factor`, `drop_height` | required, but unused by the simulators of the published wheels (since simulator release 2026.3): any value |
 | `detailed` | the detailed simulation (discrete element method) |
 | `reclaim_increment` | the reclaimer's step, the slice width in m |
 
 The keyword arguments choose the other simulators and options: `seed`, `lattice`, `cone`, `formula`, `record_particles`,
 `detailed_parameters`, `eight_height_scale`, `cone_footprint_x` and `cone_footprint_z`, as described for
-{py:class}`~bmh.simulation.bsl_blending_simulator.BslBlendingSimulator`. At most one of `detailed`, `lattice`, `cone` and `formula` may
+{py:class}`~bmh.simulation.bsl_blending_simulator.BslBlendingSimulator`. The footprint is not in the published wheels, which raise a
+`RuntimeError` for a nonzero value. At most one of `detailed`, `lattice`, `cone` and `formula` may
 be set (`ValueError` otherwise).
 
 | Method | Does |

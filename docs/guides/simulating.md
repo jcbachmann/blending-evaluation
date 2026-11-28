@@ -33,13 +33,25 @@ One flag chooses the simulator; without one it is the fast simulator. Setting mo
 | detailed | `detailed=True` | the discrete element method: spheres that collide, slide and roll until they rest; far slower than the others, not in the macOS wheels |
 
 `detailed_parameters` sets parameters of the detailed simulation by their snake_case names, for example `{"rolling_friction": 0.2,
-"threads": 4}`. `circular=True` simulates a circular stockpile, with the stacker moving from the center; the lattice and formula
-simulators have none.
+"threads": 4}`.
+
+`circular=True` simulates a circular stockpile, in the fast, cone and detailed simulators; the lattice and formula simulators have none.
+The drops keep their bed coordinates (x, z): the deposition lays the material on a ring around the center of the bed, as a stacker
+slewing around a central column does. The reclaimer collects the material by its angle around the bed's center, and the reclaimed `x`
+is the position along a circle with a radius of a quarter of the smaller bed dimension. The core limits and the ideal stockpile of F2
+assume a straight stockpile and do not apply.
 
 ## Resolution: `ppm3`
 
-`ppm3` is the number of particles per cubic meter, 1 by default. It sets the resolution of every simulator: particles, lattice spheres or
-grid cells of about `ppm3 ** (-1 / 3)` meters, 1 m at `ppm3=1` and 0.5 m at `ppm3=8`.
+`ppm3` is the number of particles per cubic meter, 1 by default. Every particle stands for $1/\mathrm{ppm3}$ m³, and the particle size
+$s = \mathrm{ppm3}^{-1/3}$ is 1 m at `ppm3=1` and 0.5 m at `ppm3=8`. It sets the resolution of every simulator, in its own way:
+
+- fast: cubes of edge $s$;
+- lattice: spheroids of the particle volume, $1.36\,s$ apart along the bed and rows $1.18\,s$ apart across it;
+- cone: grid cells of about $s$, adjusted so that they tile the bed exactly;
+- formula: cells of about $s$ along the bed, adjusted like the cone's, and none across it;
+- detailed: spheres of a mean diameter of about $1.04\,s$ with the default packing fraction.
+
 {py:meth}`~bmh.simulation.bsl_blending_simulator.BslBlendingSimulator.drop_grid` returns the cell size at which a simulator distinguishes
 drop positions, which is also the grid the material is dropped on. A higher `ppm3` resolves the stockpile more finely and takes longer.
 
@@ -74,14 +86,14 @@ Output (the times depend on the machine):
 | `reclaimangle` | 45 | angle of the reclaimer's cut in degrees |
 | `reclaimincrement` | 1 | the reclaimer's step, the slice width in m |
 | `eight` | fitted to `ppm3` | fast simulator: the likelihood that a particle looks for a lower column among all eight neighbors instead of four, which rounds the piles ({py:func}`~bmh.simulation.bsl_blending_simulator.fitted_eight_likelihood`) |
-| `eight_height_scale` | 0 | fast simulator: if positive, an eight likelihood that falls with the pile height instead of `eight` |
-| `cone_footprint_x`, `cone_footprint_z` | 0 | cone simulator: spread every drop over a rectangle of these half sizes instead of a point; needs a simulator release after 2026.4 |
+| `eight_height_scale` | 0 | fast simulator: if positive, an eight likelihood that grows with the height of the column a particle is dropped on, instead of `eight` |
+| `cone_footprint_x`, `cone_footprint_z` | 0 | cone simulator: spread every drop over a rectangle of these half sizes instead of a point; not in the published wheels, which raise a `RuntimeError` for a nonzero value: needs bindings built on a simulator release after 2026.4 |
 | `record_particles` | `False` | keep every particle for {py:meth}`~bmh.simulation.bsl_blending_simulator.BslBlendingSimulator.get_particles` |
-| `bulkdensity`, `dropheight` | | not used by simulators from release 2026.3 on |
 
 {py:meth}`~bmh.simulation.bsl_blending_simulator.BslBlendingSimulator.get_heights` returns the height map of the stockpile, one row per
 cell across the bed. {py:func}`~bmh.simulation.bsl_blending_simulator.get_simulator_version` returns the simulator release the installed
-bindings are built from; record it with your results, since results of different releases can differ.
+bindings are built from (see [Getting started](../getting-started.md#install)); record it with your results, since results of
+different releases can differ.
 
 ## Lower level calls
 

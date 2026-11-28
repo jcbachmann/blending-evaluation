@@ -1,6 +1,7 @@
 # bmh.simulation
 
-The simulators behind the {py:class}`~bmh.simulation.blending_simulator.BlendingSimulator` interface. See [Simulate a stockpile](../guides/simulating.md).
+The simulators behind the {py:class}`~bmh.simulation.blending_simulator.BlendingSimulator` interface. See
+[Simulate a stockpile](../guides/simulating.md).
 
 ## `bmh.simulation.blending_simulator`
 

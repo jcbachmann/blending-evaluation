@@ -1,6 +1,7 @@
 # bmh.helpers
 
-Quick setups, the standard bed, continuous drops, Chevron paths, the ideal stockpile, the evaluation of reclaimed material and non-dominated fronts.
+Quick setups, the standard bed, continuous drops, Chevron paths, the ideal stockpile, the evaluation of reclaimed material and non-dominated
+fronts.
 
 ## `bmh.helpers.simple`
 

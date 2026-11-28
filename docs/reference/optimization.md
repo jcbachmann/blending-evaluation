@@ -29,17 +29,3 @@ Deposition optimization with jMetalPy. This section of the site does not cover o
 .. automodule:: bmh.optimization.homogenization_problem.generator
    :undoc-members:
 ```
-
-## `bmh.optimization.plot_server.plot_server`
-
-```{eval-rst}
-.. automodule:: bmh.optimization.plot_server.plot_server
-   :undoc-members:
-```
-
-## `bmh.optimization.plot_server.bokeh_plot_server`
-
-```{eval-rst}
-.. automodule:: bmh.optimization.plot_server.bokeh_plot_server
-   :undoc-members:
-```

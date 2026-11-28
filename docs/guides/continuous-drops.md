@@ -28,11 +28,17 @@ do not use it for new work.
 The figure shows the difference for 50 portions of 50 m³ on the [standard bed](standard-bed.md), with a stacker making 19 passes: point
 drops put whole portions at a few spots, continuous drops spread them evenly along each pass.
 
-```{figure} ../_generated/figures/continuous_drops.png
+```{image} ../_generated/figures/continuous_drops.png
+:class: only-light
 :alt: Volume dropped per meter along the bed during the first two passes. Point drops form six narrow spikes of 50 cubic meters; continuous drops form a flat layer of about 7 cubic meters per meter from 10 to 49 meters.
-
-Volume dropped along the bed during the first two stacker passes.
 ```
+
+```{image} ../_generated/figures/continuous_drops-dark.png
+:class: only-dark
+:alt: Volume dropped per meter along the bed during the first two passes. Point drops form six narrow spikes of 50 cubic meters; continuous drops form a flat layer of about 7 cubic meters per meter from 10 to 49 meters.
+```
+
+*Volume dropped along the bed during the first two stacker passes.*
 
 ## Example
 

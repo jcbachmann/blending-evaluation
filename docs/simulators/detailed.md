@@ -28,7 +28,9 @@ The contact model is the standard soft-sphere model of DEM codes:
   No attraction.
 * **Tangential:** Mindlin's no-slip stiffness with damping, an elastic shear displacement kept over the lifetime of the contact, and
   Coulomb's friction limit. The elastic part is what lets a static pile hold a slope.
-* **Rolling and twisting:** the elastic-plastic spring-dashpot model of Ai et al. (2011), which lets spheres behave like irregular
+* **Rolling and twisting:** the elastic-plastic spring-dashpot model of Ai, Chen, Rotter and Ooi, "Assessment of rolling resistance
+  models in discrete element simulations", Powder Technology 206(3), 269-282, 2011,
+  [doi:10.1016/j.powtec.2010.09.030](https://doi.org/10.1016/j.powtec.2010.09.030), which lets spheres behave like irregular
   particles. The torque grows with the relative rotation up to `rollingFriction` times the effective radius times the normal force. It
   also resists twisting about the contact normal.
 * **Ground:** the plane $y = 0$, with the same model.
@@ -57,7 +59,8 @@ face cuts it in (a box of its diameter), with its exact share of the stacked vol
 ## Parameters
 
 `DetailedParameters` in C++, `detailed_parameters={...}` with the snake_case names in Python (for example `rolling_friction`), the
-options in parentheses on the command line.
+options in parentheses on the C++ command line, which is part of [blending-simulation](https://github.com/jcbachmann/blending-simulation)
+and not of the pip packages.
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -79,8 +82,8 @@ options in parentheses on the command line.
 | `skinFactor` (`--skinfactor`) | 0.4 | Skin of the neighbor pair list per largest radius |
 | `threads` (`--threads`) | 1 | Threads of one simulation, 0 for all cores |
 
-The material defaults describe a free-flowing, coarse bulk material such as lump ore with an angle of repose of about 45°. `seed` sets the
-random numbers of the particle sizes and release points.
+The material defaults describe a free-flowing bulk material with an angle of repose of about 45°, the angle all simulators here are
+built for. `seed` sets the random numbers of the particle sizes and release points.
 
 ## Calibration
 
@@ -92,8 +95,7 @@ random numbers of the particle sizes and release points.
 | angle of repose | 36.2° | 38.6° | 42.5° | 45.7° ± 0.9° | 46.8° |
 | packing fraction | 0.628 | 0.618 | 0.608 | 0.602 | 0.598 |
 
-The pile of the [overview](index), the same setup with seed 1, measures 46.2°. The angles of 36° to 39° at 0.1 to 0.2 are typical of coal
-and fine ore.
+The pile of the [overview](index), the same setup with seed 1, measures 46.2°.
 
 **Particle size.** Coarse particles pack more densely and form flatter, noisier slopes. With 1 m particles a 500 m³ pile is only about
 8 diameters high and stands at about 41.6°; from 0.5 m on, the angle is 45.7° to 46.5° and the reclaimed quality and volume agree with
@@ -101,13 +103,13 @@ the finest levels of the fast simulation within the seed-to-seed noise. The pack
 at 0.5 m, 0.58 from 0.33 m on), so fine piles take up to 4 % more than the stacked volume; set `packingFraction` to 0.58 for particles
 of 0.33 m and below.
 
-**Numerics.** Time step factors of 0.1, 0.15 and 0.2 agree; 0.25 and 0.3 are unstable, because the Hertz contacts stiffen under the weight of
-the pile. A flow of 2 m³/s or a rest velocity of 0.1 m/s stay within the noise and save time.
+**Numerics.** Time step factors of 0.1, 0.15 and 0.2 agree; 0.25 and 0.3 are unstable, because the Hertz contacts stiffen under the
+weight of the pile. A flow of 2 m³/s or a rest velocity of 0.1 m/s stay within the noise and save time.
 
 ## Behavior
 
 **Random, but reproducible.** The particle sizes and release points are random; with a `seed` the run repeats exactly, and the result does
-not depend on the number of threads. Between seeds the quality spread (F1) of a chevron stockpile varies by about 4 % with 1 m particles
+not depend on the number of threads. Between seeds the quality spread (F1) of a Chevron stockpile varies by about 4 % with 1 m particles
 and 3 % with 0.5 m particles, the deviation from the ideal stockpile (F2) by 3 % and 0.5 %.
 
 **Physical stacking.** The stream has a width and a horizontal speed, material rolls down the slopes, and the packing is a result. A
@@ -130,8 +132,7 @@ move on the larger surface. Measured during calibration on an 8-core processor:
 | The same, 0.5 m particles | | 160 s |
 
 One run scales to about 3 threads, since the bookkeeping of the neighbor pairs is serial; several runs side by side scale fully. Use at
-most one thread per physical core. In the figure run of this documentation, at low priority and with 4 threads, the 500 m³ pile took
-about 70 s and the chevron with 1 m particles about 40 s.
+most one thread per physical core. [The cost figure](index.md#cost) shows the times measured while building this documentation.
 
 ## Limits
 

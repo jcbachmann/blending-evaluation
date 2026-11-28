@@ -1,7 +1,7 @@
 # Lattice simulation
 
-`BlendingSimulatorLattice` places spherical particles on a hexagonal close-packed lattice. A particle comes to rest where it is supported
-from below, by a rule that depends only on which lattice sites are filled, so the simulation is deterministic.
+`BlendingSimulatorLattice` places spherical particles on a hexagonal close-packed (HCP) lattice. A particle comes to rest where it is
+supported from below, by a rule that depends only on which lattice sites are filled, so the simulation is deterministic.
 
 ## Model
 
@@ -28,13 +28,14 @@ $$
 d = \left(\frac{\sqrt{2}}{k \, \mathrm{ppm3}}\right)^{1/3},
 $$
 
-about 0.68 m at 8 particles per m³. Rows of the lattice lie $\frac{\sqrt{3}}{2} d$ apart across the bed, layers $\sqrt{2/3}\, d\, k$ apart
-in height.
+$1.36\,s$ for the particle size $s = \mathrm{ppm3}^{-1/3}$, so about 0.68 m at 8 particles per m³. Rows of the lattice lie
+$\frac{\sqrt{3}}{2} d$ ($1.18\,s$) apart across the bed, layers $\sqrt{2/3}\, d\, k$ apart in height.
 
 ## Parameters
 
-The lattice simulation has no parameters of its own: `lattice=True` in Python, `--lattice` on the command line, and the common bed size,
-reclaim angle and `ppm3`. The angle of repose of 45° is fixed (other angles exist in C++ for tests only).
+The lattice simulation has no parameters of its own: `lattice=True` in Python, `--lattice` on the C++ command line (part of
+[blending-simulation](https://github.com/jcbachmann/blending-simulation), not of the pip packages), and the common bed size, reclaim
+angle and `ppm3`. The angle of repose of 45° is fixed (other angles exist in C++ for tests only).
 
 ## Behavior
 
@@ -51,8 +52,8 @@ the bed is left out.
 
 ## Cost
 
-About the same per particle as the [fast simulation](fast): a chevron stockpile of 2,500 m³ with 0.5 m particles stacked and reclaimed
-in about 3 ms in the figure run, see [the cost figure](index.md#cost).
+About the same per particle as the [fast simulation](fast): a Chevron stockpile of 2,500 m³ with 0.5 m particles takes milliseconds to
+stack and reclaim, see [the cost figure](index.md#cost).
 
 ## Limits
 

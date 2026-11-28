@@ -5,9 +5,10 @@ the pile in slices. The result is the reclaimed material: the volume and the mea
 bed homogenized the material follows from it.
 
 The C++ library [blending-simulation](https://github.com/jcbachmann/blending-simulation) provides five simulators that model the pile
-in different ways. `blending_simulator_lib` makes them available in Python, and {py:class}`bmh.simulation.bsl_blending_simulator.BslBlendingSimulator`
-wraps them in the simulator interface of `bmh`. This part of the documentation explains how each of them works, so that you can choose
-one; the [guides](../guides/index) show how to run them, and the [viewer](../viewer) compares their piles in 3D.
+in different ways. `blending_simulator_lib` makes them available in Python, and
+{py:class}`bmh.simulation.bsl_blending_simulator.BslBlendingSimulator` wraps them in the simulator interface of `bmh`. This part of the
+documentation explains how each of them works, so that you can choose one; the [guides](../guides/index) show how to run them, and the
+[viewer](../viewer) compares their piles in 3D.
 
 ```{image} ../_generated/figures/sim_piles_top.png
 :class: only-light
@@ -32,20 +33,22 @@ repose measured on the run, see [](#angle-of-repose).*
 | Random | yes, seeded | no | no | no | yes, seeded |
 | Stacker positions | anywhere | anywhere | anywhere | one line along the bed | anywhere |
 | Circular stockpiles | yes | no | yes | no | yes |
-| Chevron of 2,500 m³, 0.5 m particles | about 3 ms | about 3 ms | about 15 ms | about 13 ms | about 160 s on 8 threads |
+| Cost of a Chevron stockpile of 2,500 m³, 0.5 m particles | milliseconds | milliseconds | milliseconds | milliseconds | minutes |
 | Python | default | `lattice=True` | `cone=True` | `formula=True` | `detailed=True` |
-| Command line | default | `--lattice` | `--cone` | `--formula` | `--detailed` |
-| In releases | all | since 2026.2 | since 2026.3 | since 2026.4 | all; DEM since 2026.3 |
+| In simulator releases | all | since 2026.2 | since 2026.3 | since 2026.4 | all; DEM since 2026.3 |
 
-The times are those of the figure run below, with one thread, except the detailed simulation's, which is from its calibration; [](#cost)
-shows how they grow with the resolution.
+[](#cost) shows the measured times and how they grow with the resolution. The C++ command line program, with the same simulators, is
+part of [blending-simulation](https://github.com/jcbachmann/blending-simulation) and not of the pip packages.
 
 ## Choosing a simulator
 
 * **Many evaluations of a deposition, as in optimization or when generating training data:** the cone simulation. It is deterministic,
   conserves the volume exactly and changes continuously with the drop positions, so differences between two depositions are not hidden
-  by noise. If the stacker only moves along the bed on one line, the formula simulation gives slice volumes within about 1 % of the cone
-  simulation's and is cheaper at fine resolutions.
+  by noise. If the stacker only moves along the bed on one line, the formula simulation is cheaper at fine resolutions and matches the
+  cone simulation in F1, with slice volumes within about 1 %. It does not match it in F2 of stockpiles close to the ideal one: it
+  reclaims in height bands of up to 1 m, which leaves an error of about 0.5 to 2 m³ that does not shrink with the cell size, while the
+  cone simulation's F2 of such stockpiles falls below 0.1 m³ with cells of 0.5 m and finer ([Formula simulation](formula.md#behavior)).
+  Use the cone simulation when such F2 values matter.
 * **A particle model, for example to follow individual particles or to compare with results of earlier releases:** the fast
   simulation, with its default eight likelihood fitted to the detailed simulation. Repeat it with several seeds, since its results are
   random. The lattice simulation is the deterministic alternative, at the cost of hexagonal piles.
@@ -56,8 +59,23 @@ shows how they grow with the resolution.
 
 ### Bed and coordinates
 
-All simulators use the same coordinates: x runs along the bed (its length, the stacker's travel direction), z across it (its depth), and
-y upwards. The bed is a rectangle from 0 to the length in x and from 0 to the depth in z.
+All simulators use the same coordinates: x runs along the bed (its length, the stacker's travel direction), z across it, and y
+upwards. The bed's depth is its horizontal extent across the bed, in z (`bed_size_z`). The bed is a rectangle from 0 to the length in
+x and from 0 to the depth in z.
+
+The pages use these terms for a stockpile on a linear bed:
+
+Slice
+: The material the reclaimer takes between two of its positions along the bed, one portion of the reclaimed material.
+
+Core
+: The middle part of the stockpile along the bed, with a constant cross section, between the half-cones at its ends.
+
+Ridge
+: The line of the stockpile's highest points along the bed, the crest of the core.
+
+Toe
+: The lower edge of the stockpile's slopes, where they meet the ground.
 
 The simulated bed is walled. The fast and lattice simulations do not let particles fall beyond the bed, the cone simulation has cells
 only on the bed, and the formula simulation clamps the width of its cross-sections at the bed's sides. Material piles up against these
@@ -65,8 +83,10 @@ walls as against a retaining wall. The detailed simulation has no walls: its par
 by more than a margin (the larger of 5 m and half the bed depth) is lost. Make the bed large enough that the pile's toes stay inside it,
 or account for the walls.
 
-With `circular`, the fast, cone and detailed simulations stack a circular stockpile instead: the reclaimer moves along a circle around the
-center of the bed, with a radius of a quarter of the smaller bed dimension.
+With `circular`, the fast, cone and detailed simulations stack a circular stockpile instead: the drops keep their bed coordinates, and
+the reclaimer collects the material by its angle around the center of the bed, reported as the position along a circle with a radius
+of a quarter of the smaller bed dimension. The core limits and the ideal stockpile do not apply to circular stockpiles
+([Simulate a stockpile](../guides/simulating.md#choose-the-simulator)).
 
 ### Particle size and `ppm3`
 
@@ -109,33 +129,33 @@ over it, which is all a simulator with that grid can resolve: finer drops change
 
 ```{image} ../_generated/figures/sim_continuous_drops.png
 :class: only-light
-:alt: Reclaimed volume per slice of a chevron stockpile in the cone simulation. Stacking 50 portions at single points gives waves along the bed, continuous drops give a flat core that matches the ideal stockpile.
+:alt: Reclaimed volume per slice of a Chevron stockpile in the cone simulation. Stacking 50 portions at single points gives waves along the bed, continuous drops give a flat core that matches the ideal stockpile.
 ```
 
 ```{image} ../_generated/figures/sim_continuous_drops-dark.png
 :class: only-dark
-:alt: Reclaimed volume per slice of a chevron stockpile in the cone simulation. Stacking 50 portions at single points gives waves along the bed, continuous drops give a flat core that matches the ideal stockpile.
+:alt: Reclaimed volume per slice of a Chevron stockpile in the cone simulation. Stacking 50 portions at single points gives waves along the bed, continuous drops give a flat core that matches the ideal stockpile.
 ```
 
-*The chevron stockpile below in the cone simulation (0.5 m cells). Dropping each of 50 material portions at the stacker's position at its
+*The Chevron stockpile below in the cone simulation (0.5 m cells). Dropping each of 50 material portions at the stacker's position at its
 timestamp turns the moving stacker into separate piles, and the reclaimed volume waves along the bed; continuous drops follow the
 stacker.*
 
 The drops follow the path continuously except where the stacker turns around: the pieces before and after a turnaround inside one cell
 form one drop, and become two once the tip of the turnaround reaches the next cell. The results jump slightly there (0.1 % in the quality
-spread for a chevron stockpile with 1 m cells), which finite differences and line searches should take into account.
+spread for a Chevron stockpile with 1 m cells), which finite differences and line searches should take into account.
 
 ```{image} ../_generated/figures/sim_chevron_path.png
 :class: only-light
-:alt: Stacker position over a day for a chevron stockpile of 19 layers between 10 m and 49 m along the bed, with stops at the turning points.
+:alt: Stacker position over a day for a Chevron stockpile of 19 layers between 10 m and 49 m along the bed, with stops at the turning points.
 ```
 
 ```{image} ../_generated/figures/sim_chevron_path-dark.png
 :class: only-dark
-:alt: Stacker position over a day for a chevron stockpile of 19 layers between 10 m and 49 m along the bed, with stops at the turning points.
+:alt: Stacker position over a day for a Chevron stockpile of 19 layers between 10 m and 49 m along the bed, with stops at the turning points.
 ```
 
-*The deposition of the examples on this page: a chevron stockpile of 2,500 m³ in 19 layers on a bed of 59 m by 20 m, the stacker on
+*The deposition of the examples on this page: a Chevron stockpile of 2,500 m³ in 19 layers on a bed of 59 m by 20 m, the stacker on
 the middle of the bed's depth, between the ends of the stockpile's core (dotted). Its stops at the turning points keep the pile an ideal
 stockpile after every layer (`bmh.helpers.chevron`). The material flows at a constant rate, its quality rises linearly from 0 to 1.*
 
@@ -156,15 +176,15 @@ particle size by default on the command line.
 
 ```{image} ../_generated/figures/sim_chevron_slices.png
 :class: only-light
-:alt: Reclaimed volume per 1 m slice of the chevron stockpile for all five simulators against the ideal stockpile. All rise from about 3 m, hold about 54 cubic meters per slice in the core and fall to zero at about 57 m.
+:alt: Reclaimed volume per 1 m slice of the Chevron stockpile for all five simulators against the ideal stockpile. All rise from about 3 m, hold about 54 cubic meters per slice in the core and fall to zero at about 57 m.
 ```
 
 ```{image} ../_generated/figures/sim_chevron_slices-dark.png
 :class: only-dark
-:alt: Reclaimed volume per 1 m slice of the chevron stockpile for all five simulators against the ideal stockpile. All rise from about 3 m, hold about 54 cubic meters per slice in the core and fall to zero at about 57 m.
+:alt: Reclaimed volume per 1 m slice of the Chevron stockpile for all five simulators against the ideal stockpile. All rise from about 3 m, hold about 54 cubic meters per slice in the core and fall to zero at about 57 m.
 ```
 
-*Reclaimed volume per slice of the chevron stockpile, with the particle size of each run. The detailed simulation runs with 1 m
+*Reclaimed volume per slice of the Chevron stockpile, with the particle size of each run. The detailed simulation runs with 1 m
 particles to keep the figure build short.*
 
 The ideal stockpile is the reference for the reclaimed volume: a stockpile with slopes at the angle of repose $\theta$ (45°), a core of
@@ -180,15 +200,15 @@ standard deviation of each reclaimed parameter (F1) are the objectives `bmh` eva
 
 ```{image} ../_generated/figures/sim_chevron_quality.png
 :class: only-light
-:alt: Reclaimed quality per slice of the chevron stockpile. All simulators give about 0.48 in the core and higher values at both ends; the detailed simulation with 1 m particles is noisier.
+:alt: Reclaimed quality per slice of the Chevron stockpile. All simulators give about 0.48 in the core and higher values at both ends; the detailed simulation with 1 m particles is noisier.
 ```
 
 ```{image} ../_generated/figures/sim_chevron_quality-dark.png
 :class: only-dark
-:alt: Reclaimed quality per slice of the chevron stockpile. All simulators give about 0.48 in the core and higher values at both ends; the detailed simulation with 1 m particles is noisier.
+:alt: Reclaimed quality per slice of the Chevron stockpile. All simulators give about 0.48 in the core and higher values at both ends; the detailed simulation with 1 m particles is noisier.
 ```
 
-*Reclaimed quality per slice: the chevron stockpile blends the linearly rising input in the core, while the end cones hold mostly the
+*Reclaimed quality per slice: the Chevron stockpile blends the linearly rising input in the core, while the end cones hold mostly the
 material of the last layers.*
 
 ### Angle of repose
@@ -226,22 +246,23 @@ simulations have no randomness.
 
 ```{image} ../_generated/figures/sim_runtime.png
 :class: only-light
-:alt: Time to stack and reclaim the chevron stockpile against the particle size on log scales. Fast and lattice grow with the particle count from below a millisecond at 1 m to about a second at 0.1 m; cone and formula start at a few milliseconds and grow more slowly; the detailed simulation takes tens of seconds at 1 m.
+:alt: Time to stack and reclaim the Chevron stockpile against the particle size on log scales. Fast and lattice grow with the particle count from below a millisecond at 1 m to about a second at 0.1 m; cone and formula start at a few milliseconds and grow more slowly; the detailed simulation takes tens of seconds at 1 m.
 ```
 
 ```{image} ../_generated/figures/sim_runtime-dark.png
 :class: only-dark
-:alt: Time to stack and reclaim the chevron stockpile against the particle size on log scales. Fast and lattice grow with the particle count from below a millisecond at 1 m to about a second at 0.1 m; cone and formula start at a few milliseconds and grow more slowly; the detailed simulation takes tens of seconds at 1 m.
+:alt: Time to stack and reclaim the Chevron stockpile against the particle size on log scales. Fast and lattice grow with the particle count from below a millisecond at 1 m to about a second at 0.1 m; cone and formula start at a few milliseconds and grow more slowly; the detailed simulation takes tens of seconds at 1 m.
 ```
 
-*Time to stack and reclaim the chevron stockpile, measured while building this documentation (one thread, the detailed simulation with
+*Time to stack and reclaim the Chevron stockpile, measured while building this documentation (one thread, the detailed simulation with
 four). Absolute times depend on the computer; the slopes do not.*
 
 The fast and lattice simulations cost about the same per particle, so their time grows with the particle count, $\mathrm{ppm3}$ times
-the volume, and a little faster, since particles fall further on finer grids: from 1 m to 0.1 m particles their time grew 2,000- to
-3,000-fold. The cone and formula simulations cost per drop and per cell a drop covers; with continuous drops both grow as the cells
-shrink, but more slowly than the particle count: about 300-fold for the cone simulation and 50-fold for the formula simulation, which
-has no grid across the bed. At 1 m particles the detailed simulation took about 10,000 times as long as the cone simulation.
+the volume, and a little faster, since particles fall further on finer grids: from 1 m to 0.1 m particles, a thousandfold particle
+count, their time grows by more than three orders of magnitude. The cone and formula simulations cost per drop and per cell a drop
+covers; with continuous drops both grow as the cells shrink, but more slowly than the particle count, the formula simulation, which has
+no grid across the bed, the slowest. With 1 m particles the detailed simulation takes about four orders of magnitude longer than the
+cone simulation.
 
 ## Models of `bmh`
 

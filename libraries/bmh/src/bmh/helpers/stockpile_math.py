@@ -114,7 +114,7 @@ def get_ideal_stockpile_volumes(x: np.ndarray, volume: float, x_min: float, x_ma
     reaching from the previous reclaimer position to x (the first one from the start of the stockpile).
 
     rule "integrated" (default) integrates the cut area over each slice (`get_ideal_reclaimed_volume`), so the slices sum to the volume;
-    "point" takes the cut area at x times the slice width, the rule of all results before 2026-10-17.
+    "point" takes the cut area at x times the slice width, the rule of all results before 2026-10-18.
     """
     x = np.asarray(x, dtype=float)
     core_length = x_max - x_min

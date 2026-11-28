@@ -17,9 +17,10 @@ result = simulate_batch(data, columns, bed_size_x, bed_size_z, ppm3=1.0, seed=10
   ignored.
 - All inputs share one array, so they need the same number of rows. Fill shorter inputs up with rows of volume 0 at a position on the bed;
   the simulators skip them.
-- The simulator and its settings are the same arguments as for
-  {py:class}`~bmh.simulation.bsl_blending_simulator.BslBlendingSimulator`: `ppm3`, `cone`, `lattice`, `formula`, `detailed`,
-  `reclaimangle`, `reclaimincrement` and the rest.
+- The simulator and its settings take the same arguments as
+  {py:class}`~bmh.simulation.bsl_blending_simulator.BslBlendingSimulator`: `ppm3`, `reclaimangle`, `reclaimincrement`, `eight`,
+  `eight_height_scale`, `lattice`, `cone`, `formula`, `detailed`, `detailed_parameters`, `cone_footprint_x` and `cone_footprint_z`.
+  There is no `circular` and no `record_particles`: every input is a linear stockpile, and only the reclaimed slices come back.
 - `threads`: simulations at the same time, 1 by default, 0 for one per core.
 - `seed`: input *i* is seeded with `seed + i`, so a batch gives the same results as single simulations with these seeds. Without a seed
   every simulation draws its own.

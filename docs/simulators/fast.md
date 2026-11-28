@@ -1,7 +1,8 @@
 # Fast simulation
 
 `BlendingSimulatorFast` drops cubes on a square height grid and lets each one fall to lower neighbors until it rests. It is the default
-simulator of `BslBlendingSimulator` and of the command line.
+simulator of `BslBlendingSimulator` and of the C++ command line program, which is part of
+[blending-simulation](https://github.com/jcbachmann/blending-simulation) and not of the pip packages.
 
 ## Model
 
@@ -22,7 +23,7 @@ pyramids; with diagonals, octagonal cones. The mix of the two gives roughly roun
 `eightLikelihood` (`eight` in `BslBlendingSimulator`, `--eight` on the command line)
 : The likelihood $p_8$ of a step with 8 directions. By default (since release 2026.4) it is fitted to the detailed simulation for the
   particle size: 0.60, 0.60, 0.70, 0.75, 0.80 and 0.85 at 1, 4, 16, 64, 256 and 1,024 particles per m³, linear in
-  $\log_4 \mathrm{ppm3}$ in between and constant outside. The fit uses chevron, optimized and random depositions on a 59 m by 20 m bed.
+  $\log_4 \mathrm{ppm3}$ in between and constant outside. The fit uses Chevron, optimized and random depositions on a 59 m by 20 m bed.
   Releases up to 2026.3 used 0.87 at every particle size; pass `eight=0.87` to reproduce their results.
 
 `eightHeightScale` (`eight_height_scale`, since 2026.4)
@@ -70,8 +71,8 @@ the reclaimer face cuts the cube in. The slices are one particle size wide.
 
 ## Cost
 
-The cost grows with the number of particles and the steps each one falls. A chevron stockpile of 2,500 m³ with 0.5 m particles (20,000
-particles) stacked and reclaimed in about 3 ms in the figure run, with 0.1 m particles (2.56 million) in about 0.7 s; see
+The cost grows with the number of particles and the steps each one falls. A Chevron stockpile of 2,500 m³ takes milliseconds to stack
+and reclaim with 0.5 m particles (20,000 particles) and on the order of a second with 0.1 m particles (2.5 million); see
 [the cost figure](index.md#cost). One random number is drawn per fall step, from a fast generator (xoshiro256++).
 
 ## Limits

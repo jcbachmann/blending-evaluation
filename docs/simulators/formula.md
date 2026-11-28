@@ -38,9 +38,9 @@ release 2026.4 or later), on the command line with `--formula`.
 repose.
 
 **Close to the cone simulation, not identical.** The height bands are coarser than the cone simulation's grid columns. At the same cell
-size the reclaimed slice volumes differ by about 1 % (rms); the spread of the reclaimed quality and of the slice volumes by less than
-0.3 %. On the chevron stockpile of the [overview](index) with 0.5 m cells, the rms difference was 1.0 % of the mean slice volume, the
-largest 3 m³ in one slice at the toe where the reclaimer starts.
+size the reclaimed slice volumes differ by about 1 % (rms); the volume-weighted standard deviation of the reclaimed quality and the
+standard deviation of the slice volumes by less than 0.3 %. On the Chevron stockpile of the [overview](index) with 0.5 m cells, the rms
+difference was 1.0 % of the mean slice volume, the largest 3 m³ in one slice at the toe where the reclaimer starts.
 
 ```{image} ../_generated/figures/sim_formula_vs_cone.png
 :class: only-light
@@ -52,18 +52,23 @@ largest 3 m³ in one slice at the toe where the reclaimer starts.
 :alt: Difference of the reclaimed volume per slice between the formula and the cone simulation, within a few tenths of a cubic meter along the core and up to minus 3 cubic meters at 4 m.
 ```
 
-*Reclaimed volume per 1 m slice of the formula simulation minus that of the cone simulation, chevron stockpile, 0.5 m cells.*
+*Reclaimed volume per 1 m slice of the formula simulation minus that of the cone simulation, Chevron stockpile, 0.5 m cells.*
 
-These differences matter when a result is itself small. The deviation from the ideal stockpile (F2) of that chevron stockpile, which
-follows the ideal one closely, was 0.50 m³ in the formula simulation and 0.08 m³ in the cone simulation, while the spread of the reclaimed
-quality (F1) agreed within 0.3 %.
+**F1 like the cone simulation, F2 not for near-ideal stockpiles.** The differences matter when a result is itself small. The deviation
+from the ideal stockpile (F2) of that Chevron stockpile, which follows the ideal one closely, was 0.50 m³ in the formula simulation and
+0.08 m³ in the cone simulation, while F1 agreed within 0.3 %. In the [simulator comparison](../viewer.md), the Chevron depositions with
+fixed turning points give an F2 of 1.6 to 2.1 m³ in the formula simulation at 0.25 m against at most 0.09 m³ in the cone simulation,
+and the formula simulation's F2 stays at that level from 1 m to 0.25 m cells. The cause is the reclaiming: the formula simulation
+reclaims every piece of the envelope in height bands of up to 1 m, whatever the cell size (`bandHeight` in
+`BlendingSimulatorFormula.h`), and the volume of a band is spread over its whole height. Use the cone simulation when the F2 of
+stockpiles close to the ideal one matters, as in optimizing a deposition for its shape.
 
 ## Cost
 
 Like the cone simulation's, the cost is per portion and per cell, but a cell along the bed holds only a short list of envelope pieces
 instead of a column of grid cells across the bed. The formula simulation is about as expensive as the cone simulation at coarse
-resolutions and cheaper at fine ones: in the figure run, a chevron stockpile with continuous drops took 4.5 ms against 3.4 ms with 1 m
-cells, and 0.22 s against 1.0 s with 0.1 m cells. See [the cost figure](index.md#cost).
+resolutions and cheaper at fine ones: for a Chevron stockpile with continuous drops, about a third slower with 1 m cells and several
+times faster with 0.1 m cells. See [the cost figure](index.md#cost).
 
 ## Limits
 
@@ -73,3 +78,4 @@ cells, and 0.22 s against 1.0 s with 0.1 m cells. See [the cost figure](index.md
 * A cell keeps at most 24 envelope pieces; beyond that, the shortest one is merged into its neighbor, and the envelope gets slightly
   narrower there.
 * No footprint: every portion lands at a point.
+* The height bands limit the accuracy of F2 for stockpiles close to the ideal one, independent of the cell size (see above).
