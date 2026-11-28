@@ -68,6 +68,7 @@ def test_from_files_splits_runs_and_parameters_of_one_experiment(tmp_path, monke
     results = FunVarResults.from_files(["E1234abcd"], fun_only=True)
 
     assert results.len() == 4
+    assert results.df is not None
     assert set(zip(results.df["run"], results.df["parameters"], strict=True)) == {("run=0", "precondition=True"), ("run=1", "precondition=False")}
     assert results.label == ""
     assert results.fun_columns == ["F1", "F2"]
@@ -81,6 +82,7 @@ def test_from_files_treats_experiments_as_runs_and_shared_parts_as_label(tmp_pat
 
     results = FunVarResults.from_files(["E1234abcd", "Eabcd"], fun_only=True)
 
+    assert results.df is not None
     assert set(results.df["run"]) == {"E1234abcd", "Eabcd"}
     assert set(results.df["parameters"]) == {""}
     assert results.label == "precondition=True run=0"

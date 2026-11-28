@@ -166,6 +166,7 @@ class FunVarResults:
 
         all_results.df["individual"] = all_results.df.index
         all_results.df["run_individual"] = all_results.df["run"] + " - " + all_results.df["individual"].astype(str)
+        assert all_results.misc_columns is not None
         all_results.misc_columns.extend(["run", "individual", "run_individual", "parameters"])
 
         return all_results
@@ -174,5 +175,7 @@ class FunVarResults:
         return 0 if self.df is None else self.df.shape[0]
 
     def drop_columns(self, drop_columns: list[str]):
+        assert self.df is not None
+        assert self.fun_columns is not None
         self.df = self.df.drop(drop_columns, axis=1)
         self.fun_columns = [column for column in self.fun_columns if column not in drop_columns]

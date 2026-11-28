@@ -10,7 +10,7 @@ from bmh_apps.funvar.fun_var_results import FunVarResults
 @pytest.fixture(autouse=True)
 def clipboard(monkeypatch):
     # No browser and no real clipboard in tests
-    copied = []
+    copied: list[str] = []
     monkeypatch.setattr(go.Figure, "show", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(pyperclip, "copy", copied.append)
     return copied

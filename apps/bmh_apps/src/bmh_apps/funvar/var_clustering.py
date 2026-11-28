@@ -162,6 +162,7 @@ def cluster_in_variable_space(df: pd.DataFrame, results: FunVarResults):
 
 
 def cluster_in_objective_space(df: pd.DataFrame, results: FunVarResults):
+    assert results.fun_columns is not None
     # Prepare data for clustering
     df_fun = df[results.fun_columns[:3]].reset_index(drop=True)
 
@@ -215,6 +216,7 @@ def main(args: argparse.Namespace):
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO)
 
     results = FunVarResults.from_files(args.filename)
+    assert results.fun_columns is not None
     df = results.df
 
     if args.non_dominated:

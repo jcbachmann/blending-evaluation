@@ -12,6 +12,8 @@ from bmh_apps.funvar.fun_var_results import FunVarResults
 
 
 def get_fun_figure(results: FunVarResults, selected_points, selected_range, previous_visible):
+    assert results.df is not None
+    assert results.fun_columns is not None
     fig = go.Figure()
     fig.add_trace(
         go.Scattergl(
@@ -75,6 +77,7 @@ def get_fun_figure(results: FunVarResults, selected_points, selected_range, prev
 
 
 def get_var_figure(results: FunVarResults, selected_points):
+    assert results.df is not None
     df = results.df.loc[selected_points].melt(
         id_vars=results.misc_columns,
         value_vars=results.var_columns,

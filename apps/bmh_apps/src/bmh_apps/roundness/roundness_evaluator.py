@@ -14,11 +14,12 @@ class RoundnessEvaluator:
     def __init__(self, dist_seg_size, angle_seg_count):
         self.dist_seg_size = dist_seg_size
         self.angle_seg_count = angle_seg_count
-        self.cx = None
-        self.cz = None
-        self.dist_seg_count = None
-        self.shapes_main = None
-        self.shapes_range = None
+        self.cx: float | None = None
+        self.cz: float | None = None
+        self.dist_seg_count: int | None = None
+        # Per angle segment and distance segment: [cell count, height sum]
+        self.shapes_main: list[list[list[float]]] | None = None
+        self.shapes_range: list[list[list[float]]] | None = None
         self.logger = logging.getLogger(__name__)
 
     def simulate(self, likelihood, pos, volume, run):
@@ -34,6 +35,11 @@ class RoundnessEvaluator:
         self.add_from_heights(heights)
 
     def add(self, x_abs, z_abs, height):
+        assert self.cx is not None
+        assert self.cz is not None
+        assert self.dist_seg_count is not None
+        assert self.shapes_main is not None
+        assert self.shapes_range is not None
         x = x_abs - self.cx
         z = z_abs - self.cz
 
@@ -104,11 +110,13 @@ class RoundnessEvaluator:
                     self.add(x_abs, z_abs, v)
 
     def evaluate(self):
-        min_shape = None
-        max_shape = None
+        assert self.shapes_range is not None
+        min_shape: list[float] | None = None
+        max_shape: list[float] | None = None
 
         for shape in self.shapes_range:
             if min_shape is not None:
+                assert max_shape is not None
                 min_shape = [
                     min(entry[1] / entry[0], min_shape_entry) if entry[0] > 0 else min_shape_entry
                     for entry, min_shape_entry in zip(shape, min_shape, strict=False)
@@ -121,8 +129,10 @@ class RoundnessEvaluator:
                 min_shape = [entry[1] / entry[0] if entry[0] > 0 else 0 for entry in shape]
                 max_shape = list(min_shape)
 
-        diff = 0
-        max_total = 0
+        assert min_shape is not None
+        assert max_shape is not None
+        diff: float = 0
+        max_total: float = 0
         for i in range(len(min_shape)):
             diff += max_shape[i] - min_shape[i]
             max_total += max_shape[i]
@@ -131,11 +141,13 @@ class RoundnessEvaluator:
 
     def plot(self, label, c):
         color_map = cm.get_cmap("brg")
-        min_shape = None
-        max_shape = None
+        assert self.shapes_range is not None
+        min_shape: list[float] | None = None
+        max_shape: list[float] | None = None
 
         for shape in self.shapes_range:
             if min_shape is not None:
+                assert max_shape is not None
                 min_shape = [
                     min(entry[1] / entry[0], min_shape_entry) if entry[0] > 0 else min_shape_entry
                     for entry, min_shape_entry in zip(shape, min_shape, strict=False)
@@ -148,10 +160,13 @@ class RoundnessEvaluator:
                 min_shape = [entry[1] / entry[0] if entry[0] > 0 else 0 for entry in shape]
                 max_shape = list(min_shape)
 
+        assert min_shape is not None
+        assert max_shape is not None
+        assert self.shapes_main is not None
         for i, shape in enumerate(self.shapes_main):
             plt.plot(
                 [x * self.dist_seg_size for x in range(len(shape) + 1)],
-                [entry[1] / entry[0] if entry[0] > 0 else None for entry in shape] + [0],
+                [entry[1] / entry[0] if entry[0] > 0 else None for entry in shape] + [0],  # type: ignore[arg-type]  # matplotlib plots None as a gap
                 label=f"Shape {i * 45 / 2:.1f}°" if c == 0 else None,
                 linestyle="-" if i == 0 else "--" if i == 1 else ":",
                 color=color_map(c),

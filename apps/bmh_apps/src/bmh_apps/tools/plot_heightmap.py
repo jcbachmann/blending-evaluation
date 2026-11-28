@@ -4,7 +4,6 @@ import csv
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib import cm
 from mpl_toolkits.mplot3d import Axes3D
 
 
@@ -22,7 +21,7 @@ def process_file(filename):
     x, y = np.meshgrid(np.arange(depth), np.arange(length))
     fig = plt.figure()
     ax = Axes3D(fig)
-    ax.plot_surface(x, y, np.array(z), cmap=cm.jet, rstride=5, cstride=5)
+    ax.plot_surface(x, y, np.array(z), cmap="jet", rstride=5, cstride=5)
     ax.auto_scale_xyz([0, m], [0, m], [0, m])
     plt.show()
 

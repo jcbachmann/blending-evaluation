@@ -88,6 +88,7 @@ def test_export_can_be_read_back_by_funvarresults(monkeypatch, runs):
     results = FunVarResults.from_file(str(runs / "front.FUN"), fun_only=True)
 
     assert results.fun_columns == ["F1", "F2"]
+    assert results.df is not None
     assert sorted(zip(results.df["F1"], results.df["F2"], strict=True)) == ALL_ROWS
 
 
@@ -107,6 +108,7 @@ def test_export_keeps_the_full_float_precision(monkeypatch, tmp_path):
     export_fun.main()
 
     results = FunVarResults.from_file(str(tmp_path / "front.FUN"), fun_only=True)
+    assert results.df is not None
     assert (0.12345678901234567, 0.98765432109876543) in list(zip(results.df["F1"], results.df["F2"], strict=True))
 
 

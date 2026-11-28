@@ -21,6 +21,7 @@ def main(args: argparse.Namespace):
         logging.warning("No results found")
         return
 
+    assert results.df is not None
     df = results.df.melt(
         id_vars=results.misc_columns,
         value_vars=results.var_columns,

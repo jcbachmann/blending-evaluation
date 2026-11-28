@@ -1,6 +1,11 @@
+from typing import TYPE_CHECKING, Any
+
 import numpy as np
 import pandas as pd
 from bmh.benchmark.material_deposition import Material
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 def get_resampled_max_timestamp(df: pd.DataFrame, rule: str) -> float:
@@ -46,7 +51,7 @@ def resample(material: Material, rule: str):
             weights = df["vpt"][s.index]
             return np.average(s, weights=weights) if weights.sum() > 0.0 else float("nan")
 
-        funcs = dict.fromkeys(material.get_parameter_columns(), parameter_average)
+        funcs: dict[str, Callable[..., Any]] = dict.fromkeys(material.get_parameter_columns(), parameter_average)
         funcs.update({"vpt": np.average})
         df = df.resample(rule, closed="right", label="right").apply(funcs)
 

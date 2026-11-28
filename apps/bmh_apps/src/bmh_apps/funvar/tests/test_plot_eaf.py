@@ -22,7 +22,8 @@ def shown_figures(monkeypatch):
 def make_front_runs(offset: float, runs: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
     """Points of several runs approximating the front f2 = 1.1 - f1 + offset, and the set of each point."""
     rng = np.random.default_rng(seed)
-    points, sets = [], []
+    points: list[tuple[float, float]] = []
+    sets: list[int] = []
     for run in range(1, runs + 1):
         f1 = np.sort(rng.uniform(0.1, 1.0, 15))
         f2 = 1.1 - f1 + offset + rng.normal(0, 0.02, 15)

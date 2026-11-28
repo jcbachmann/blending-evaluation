@@ -12,10 +12,17 @@ def shorten_experiment_label(label: str) -> str:
     return label
 
 
+def get_experiment_uuid(experiment_dir_name: str) -> str:
+    match = EXPERIMENT_PATTERN.fullmatch(experiment_dir_name)
+    # Only directory names matching the pattern are indexed
+    assert match is not None
+    return match.group(2)
+
+
 class ExperimentResolver:
     def __init__(self, root_dir: str | None = None):
         self.root_dir = root_dir
-        self.experiments = {}
+        self.experiments: dict[str, str] = {}
         self.indexed = False
 
     def index_experiments(self, root_dir: str):
@@ -47,7 +54,7 @@ class ExperimentResolver:
             if match:
                 self.ensure_indexed(file_path)
                 uuid_prefix = match.group(2)
-                matching_keys = [k for k in self.experiments if EXPERIMENT_PATTERN.fullmatch(k).group(2).startswith(uuid_prefix)]
+                matching_keys = [k for k in self.experiments if get_experiment_uuid(k).startswith(uuid_prefix)]
                 if len(matching_keys) == 0:
                     raise ValueError(f"Experiment {file_path} not indexed")
                 if len(matching_keys) == 1:

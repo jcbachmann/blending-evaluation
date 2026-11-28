@@ -20,7 +20,7 @@ def main(args: argparse.Namespace):
                     dbc.Col(
                         dbc.Card(
                             dbc.CardBody(
-                                dash_table.DataTable(
+                                dash_table.DataTable(  # type: ignore[attr-defined]  # dash.dash_table is ignored as a whole by a file-level type: ignore
                                     [{"Run": f"Run {i}"} for i, _ in enumerate(args.experiment)],
                                     [{"name": "Run", "id": "Run"}],
                                     id="runs",

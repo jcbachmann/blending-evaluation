@@ -13,6 +13,7 @@ from .objective_resolver import prettify_objective
 
 
 def plot_fun_1d(results: FunVarResults, label: str):
+    assert results.fun_columns is not None
     fig = px.box(
         results.df,
         y=results.fun_columns[0],
@@ -22,6 +23,7 @@ def plot_fun_1d(results: FunVarResults, label: str):
 
 
 def plot_fun_2d(results: FunVarResults, df_non_dominated: pd.DataFrame | None, label: str, auto_scale: bool = False):
+    assert results.fun_columns is not None
     fig = px.scatter(
         results.df,
         x=results.fun_columns[0],
@@ -65,6 +67,7 @@ def plot_fun_2d(results: FunVarResults, df_non_dominated: pd.DataFrame | None, l
 
 
 def plot_fun_3d(results: FunVarResults, df_non_dominated: pd.DataFrame | None, label: str, auto_scale: bool = False):
+    assert results.fun_columns is not None
     fig = px.scatter_3d(
         results.df,
         x=results.fun_columns[0],
@@ -122,6 +125,7 @@ def plot_fun_3d(results: FunVarResults, df_non_dominated: pd.DataFrame | None, l
 
 
 def plot_fun_4d(results: FunVarResults, label: str):
+    assert results.fun_columns is not None
     fig = px.scatter_3d(
         results.df,
         x=results.fun_columns[0],
@@ -133,6 +137,7 @@ def plot_fun_4d(results: FunVarResults, label: str):
 
 
 def plot_fun_5d(results: FunVarResults, label: str):
+    assert results.fun_columns is not None
     fig = px.scatter_3d(
         results.df,
         x=results.fun_columns[0],
@@ -192,6 +197,7 @@ def main():
     if args.drop_columns:
         results.drop_columns(args.drop_columns)
         additional_labels.append(f"drop [{', '.join([c.replace('/', '_') for c in args.drop_columns])}]")
+    assert results.fun_columns is not None
 
     if args.non_dominated:
         results.df = filter_efficient_front(results.df, results.fun_columns)

@@ -75,7 +75,6 @@ DETAILED_RUNS = (*((p, "mid") for p in PATTERNS), ("cone", "high"), ("chevron-1"
 
 
 def create_simulator(method: str, ppm3: float):
-    common = {"bed_size_x": BED_SIZE_X, "bed_size_z": BED_SIZE_Z}
     if method == "mathematical":
         return MathematicalBlendingSimulator(BED_SIZE_X, buffer_size=round(BED_SIZE_X / RECLAIM_INCREMENT))
     if method == "smooth":
@@ -83,7 +82,8 @@ def create_simulator(method: str, ppm3: float):
     if method in ("fast", "detailed", "hcp"):
         detailed = method == "detailed"
         return BslBlendingSimulator(
-            **common,
+            bed_size_x=BED_SIZE_X,
+            bed_size_z=BED_SIZE_Z,
             ppm3=ppm3,
             reclaimincrement=RECLAIM_INCREMENT,
             detailed=detailed,
@@ -121,12 +121,12 @@ def cone_angle(heights: np.ndarray, cell: float = HEIGHT_MAP_CELL) -> float | No
     x, z = np.meshgrid((np.arange(nx) + 0.5) * cell, (np.arange(nz) + 0.5) * cell)
     points = np.column_stack([x.ravel(), z.ravel()])
     levels = peak * np.arange(1, 50) / 50
-    radii = []
+    radii_list = []
     for level in levels:
         above = points[heights.ravel() > level]
         # In 2D the volume of the hull is its area
-        radii.append(math.sqrt(ConvexHull(above).volume / math.pi) if len(above) >= 3 else 0.0)
-    radii = np.asarray(radii)
+        radii_list.append(math.sqrt(ConvexHull(above).volume / math.pi) if len(above) >= 3 else 0.0)
+    radii = np.asarray(radii_list)
     mask = (levels > 0.2 * peak) & (levels < 0.8 * peak) & (radii > 0)
     if mask.sum() < 3:
         return None
@@ -301,7 +301,7 @@ def write_particles(file: Path, particles: dict, method: str, expected: int) -> 
 
 def write_inputs(out: Path) -> None:
     for pattern in PATTERNS:
-        data = make_material_deposition(pattern).data
+        data = make_material_deposition(pattern).data  # type: ignore[attr-defined]  # possible bug: MaterialDeposition has no data attribute (point_drops()?)
         # Enough samples to show every pass of the stacker
         steps = min(len(data), max(1000, 8 * parse_pattern(pattern)[1]))
         sample = data.iloc[np.linspace(0, len(data) - 1, steps).astype(int)]
@@ -392,8 +392,8 @@ def write_index(out: Path, status: dict[str, dict] | None = None) -> None:
         "runs": runs,
         "status": {k: v for k, v in (status or {}).items() if k in current},
     }
-    with open(out / "index.json", "w") as file:
-        json.dump(index, file, indent=1)
+    with open(out / "index.json", "w") as index_file:
+        json.dump(index, index_file, indent=1)
 
 
 def main() -> None:

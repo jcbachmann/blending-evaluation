@@ -34,6 +34,8 @@ def main(args: argparse.Namespace | None = None):
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO)
 
     results = FunVarResults.from_files(args.filename, fun_only=True)
+    assert results.df is not None
+    assert results.fun_columns is not None
     label = args.label if args.label else results.label
     common_path = os.path.commonpath(results.df["file_path"].to_list())
 

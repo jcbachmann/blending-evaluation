@@ -34,7 +34,7 @@ class TestScaling(unittest.TestCase):
 
 class TestBulkDensity(unittest.TestCase):
     def test_empty(self):
-        height_map = []
+        height_map: list[list[float]] = []
         size = 1.0
         volume = get_height_map_volume(height_map, size)
         assert volume == 0

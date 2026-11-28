@@ -23,6 +23,7 @@ def main(args: argparse.Namespace):
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO)
 
     results = FunVarResults.from_files(args.filename)
+    assert results.fun_columns is not None
     df = filter_data(results.df, results.fun_columns)
 
     # Prepare data for clustering

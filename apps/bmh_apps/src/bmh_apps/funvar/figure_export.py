@@ -12,6 +12,7 @@ from bmh_apps.funvar.fun_var_results import FunVarResults
 
 
 def export_fig(graph_type: str, fig: go.Figure, results: FunVarResults, label: str):
+    assert results.df is not None
     output_directory = os.path.commonpath(results.df["file_path"].to_list())
     output_label = f"plot fun {graph_type} {label} {str(uuid.uuid4())[:4]}"
     html_filename = f"{output_label}.html"

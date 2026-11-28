@@ -338,6 +338,7 @@ def main(args: argparse.Namespace | None = None):
         results.drop_columns(args.drop_columns)
         label = f"{label} (drop [{', '.join([c.replace('/', '_') for c in args.drop_columns])}])".strip()
 
+    assert results.fun_columns is not None
     if len(results.fun_columns) != 2:
         raise ValueError(f"EAF plots need exactly two objectives, got {len(results.fun_columns)}: {results.fun_columns}. Use --drop-columns to select two.")
 
