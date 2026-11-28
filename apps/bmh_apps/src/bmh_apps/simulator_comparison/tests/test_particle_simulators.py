@@ -72,7 +72,7 @@ def test_cone_angle(hexagonal, holes):
     assert cone_angle(heights, cell=1.0) == pytest.approx(40.0, abs=0.3)
 
 
-@pytest.mark.parametrize("method", ["hcp", "mathematical", "fast"])
+@pytest.mark.parametrize("method", ["hcp", "mathematical", "fast", "cone", "formula"])
 def test_run_one(tmp_path, method):
     result = run_one(tmp_path, "chevron-1", "low", method)
 
@@ -86,6 +86,14 @@ def test_run_one(tmp_path, method):
         count = result["particles"]["count"]
         with open(files[0].parent / f"{method}.particles.txt") as file:
             assert len(base64.b64decode(file.read())) == count * 7
+    snapshots = result["snapshots"]
+    if method in ("cone", "formula"):
+        # Surface methods: a height map per snapshot time for the time slider
+        frames = base64.b64decode(snapshots["frames"])
+        assert len(frames) == len(snapshots["times"]) * snapshots["nx"] * snapshots["nz"] * 2
+        assert result["particles"] is None
+    elif snapshots is not None:
+        assert snapshots["frames"] is None
 
 
 @pytest.mark.parametrize("layers", [1, 5, 25])

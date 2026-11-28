@@ -1,8 +1,13 @@
 # Simulator comparison
 
-Compares the stockpile simulation methods (`METHODS` in `scenarios.py`: mathematical, smooth, fast, HCP lattice, detailed) on the same
-60 m x 20 m bed, using a cone and chevrons of 1 to 500 layers (`PATTERNS`) and four particle sizes (`RESOLUTIONS`). `viewer/` holds a
-three.js page with a 3D view of each run over the stacking time, comparison charts and a metrics table.
+Compares the stockpile simulation methods (`METHODS` in `scenarios.py`: mathematical, smooth, cone, formula, fast, HCP lattice, detailed)
+on the same 60 m x 20 m bed, using a cone and chevrons of 1 to 500 layers (`PATTERNS`) and four particle sizes (`RESOLUTIONS`). `viewer/`
+holds a three.js page with a 3D view of each run over the stacking time, comparison charts and a metrics table.
+
+Mathematical and smooth have no stockpile geometry and run once. Cone and formula have no particles but a height grid of about the
+particle size, so they run at every resolution and store height map snapshots for the time slider. The formula simulation needs every
+drop on one line along the bed and no circular bed; every pattern stacks at z = 10 m (`tests/test_chevron.py` checks it), so it runs on
+all of them.
 
 ## Generating the results
 
@@ -19,15 +24,16 @@ uv run python -m bmh_apps.simulator_comparison.run_comparison all --out workdir/
 * `<out>/runs/<pattern>/<resolution>/<method>.particles.txt`: particles of `fast`, `hcp` and `detailed`, as base64 text
 * `<out>/index.json`: the list of runs and the state of each one (done, failed, timeout)
 
-The detailed method (the discrete element method of the simulator from 2026.3 on) takes about a minute per pattern with 1 m particles and
-10 to 20 minutes with 0.5 m particles, so it only runs for the combinations in `DETAILED_RUNS`. Runs that exceed `--timeout` (default
-3 h) are killed.
+The detailed method (the discrete element method of the simulator from 2026.3 on) takes up to 2 minutes per pattern with 1 m particles and
+4 (cone) to 25 minutes (chevrons) with 0.5 m particles, so it only runs for the combinations in `DETAILED_RUNS`. Each detailed run uses
+`DETAILED_THREADS` threads and counts as that many of the `--jobs`: with more threads than cores its threads wait for each other and it
+slows down many times over, so pass at most the number of cores. Runs that exceed `--timeout` (default 3 h) are killed.
 
 Useful variations:
 
 ```shell
 # Without the detailed simulation
-uv run python -m bmh_apps.simulator_comparison.run_comparison all --out workdir/simulator-comparison --methods mathematical smooth fast hcp
+uv run python -m bmh_apps.simulator_comparison.run_comparison all --out workdir/simulator-comparison --methods mathematical smooth cone formula fast hcp
 # A single run, e.g. to debug a method
 uv run python -m bmh_apps.simulator_comparison.run_comparison one --out workdir/simulator-comparison --pattern cone --resolution mid --method hcp
 # Rebuild index.json from the run files that exist, e.g. after single runs or an interrupted "all"

@@ -66,6 +66,8 @@ RESOLUTIONS = {
 METHODS = {
     "mathematical": "Mathematical (closed form binning, bmh)",
     "smooth": "Smooth (Gaussian kernel, bmh)",
+    "cone": "Cone (C++ surface of 45° cones on a height grid, blending_simulator_lib)",
+    "formula": "Formula (C++ cone simulation reduced to the stacker line in closed form, blending_simulator_lib)",
     "fast": "Fast (C++ height grid, blending_simulator_lib)",
     "hcp": "HCP lattice (C++ port of hexsim compressed to 45°, blending_simulator_lib)",
     "detailed": "Detailed (C++ discrete element method, blending_simulator_lib)",

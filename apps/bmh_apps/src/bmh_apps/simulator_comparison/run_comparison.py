@@ -21,6 +21,7 @@ import logging
 import math
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -53,9 +54,11 @@ from .scenarios import (
 )
 
 RECLAIM_INCREMENT = 1.0
-# Methods whose particles are exported for the viewer
+# Methods whose particles are exported for the viewer; cone and formula have no particles but a height grid of about the particle size, their
+# snapshots carry the height maps
 PARTICLE_METHODS = ("fast", "hcp", "detailed")
-# Threads of one detailed simulation (discrete element method); its result does not depend on them
+# Threads of one detailed simulation (discrete element method); its result does not depend on them. The command "all" counts a detailed run
+# as this many of its jobs: with more threads than cores the simulation's threads wait for each other and it slows down many times over
 DETAILED_THREADS = 2
 HEIGHT_MAP_CELL = 0.25
 SEED = 1
@@ -79,7 +82,7 @@ def create_simulator(method: str, ppm3: float):
         return MathematicalBlendingSimulator(BED_SIZE_X, buffer_size=round(BED_SIZE_X / RECLAIM_INCREMENT))
     if method == "smooth":
         return SmoothBlendingSimulator(BED_SIZE_X, buffer_size=round(BED_SIZE_X / RECLAIM_INCREMENT), sigma_x=0.5 * RADIUS)
-    if method in ("fast", "detailed", "hcp"):
+    if method in ("fast", "detailed", "hcp", "cone", "formula"):
         detailed = method == "detailed"
         return BslBlendingSimulator(
             bed_size_x=BED_SIZE_X,
@@ -89,6 +92,8 @@ def create_simulator(method: str, ppm3: float):
             detailed=detailed,
             seed=SEED,
             lattice=method == "hcp",
+            cone=method == "cone",
+            formula=method == "formula",
             record_particles=method in PARTICLE_METHODS,
             detailed_parameters={"threads": DETAILED_THREADS} if detailed else None,
         )
@@ -312,22 +317,23 @@ def write_inputs(out: Path) -> None:
             json.dump({k: sample[k].round(6).tolist() for k in ("timestamp", "x", "z", "volume", "quality")}, file, separators=(",", ":"))
 
 
-def tasks(methods: list[str]) -> list[tuple[str, str, str]]:
+def tasks(methods: list[str], detailed_runs: tuple[tuple[str, str], ...] = DETAILED_RUNS) -> list[tuple[str, str, str]]:
     result = []
     for pattern, method in itertools.product(PATTERNS, methods):
         if method in RESOLUTION_FREE_METHODS:
             resolutions = ["mid"]
         elif method == "detailed":
-            resolutions = [r for p, r in DETAILED_RUNS if p == pattern]
+            resolutions = [r for p, r in detailed_runs if p == pattern]
         else:
             resolutions = list(RESOLUTIONS)
         result += [(pattern, resolution, method) for resolution in resolutions]
-    # Expensive runs first so that they do not delay the end
-    cost = {"detailed": 64}
+    # Expensive runs first so that they do not delay the end: every detailed run, then smooth (minutes with many snapshots, it runs once
+    # at "mid") and the finest particles
+    cost = {"detailed": 128, "smooth": 64}
     return sorted(result, key=lambda t: -cost.get(t[2], 1) * RESOLUTIONS[t[1]])
 
 
-def run_all(out: Path, jobs: int, timeout: float, methods: list[str]) -> None:
+def run_all(out: Path, jobs: int, timeout: float, methods: list[str], detailed_runs: tuple[tuple[str, str], ...] = DETAILED_RUNS) -> None:
     logger = logging.getLogger(__name__)
     write_inputs(out)
     status: dict[str, dict] = {}
@@ -335,11 +341,19 @@ def run_all(out: Path, jobs: int, timeout: float, methods: list[str]) -> None:
         with open(out / "index.json") as file:
             status = json.load(file).get("status") or {}
 
+    # Cores not taken by running simulations
+    free = [jobs]
+    cores_changed = threading.Condition()
+
     def execute(task: tuple[str, str, str]) -> None:
         pattern, resolution, method = task
         key = "/".join(task)
         command = [sys.executable, "-m", "bmh_apps.simulator_comparison.run_comparison", "one", "--out", str(out)]
         command += ["--pattern", pattern, "--resolution", resolution, "--method", method]
+        cores = min(jobs, DETAILED_THREADS) if method == "detailed" else 1
+        with cores_changed:
+            cores_changed.wait_for(lambda: free[0] >= cores)
+            free[0] -= cores
         start = time.perf_counter()
         try:
             completed = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)  # noqa: S603
@@ -348,11 +362,15 @@ def run_all(out: Path, jobs: int, timeout: float, methods: list[str]) -> None:
                 logger.error(f"{key} failed:\n{completed.stderr[-2000:]}")
         except subprocess.TimeoutExpired:
             state = "timeout"
+        finally:
+            with cores_changed:
+                free[0] += cores
+                cores_changed.notify_all()
         status[key] = {"state": state, "seconds": round(time.perf_counter() - start, 1)}
         finished.append(key)
         logger.info(f"{key}: {state} after {status[key]['seconds']} s ({len(finished)} of {len(all_tasks)})")
 
-    all_tasks = tasks(methods)
+    all_tasks = tasks(methods, detailed_runs)
     finished: list[str] = []
     with ThreadPoolExecutor(max_workers=jobs) as executor:
         list(executor.map(execute, all_tasks))

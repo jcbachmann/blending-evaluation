@@ -133,7 +133,7 @@ td .na { color: var(--muted); }
 <div class="wrap">
   <header>
     <h1>Stockpile Simulator Comparison</h1>
-    <p class="lede">Six ways to simulate stacking and reclaiming, run on the same bed: 60 m long, 20 m deep, built up to an ideal 10 m pile. Material quality rises linearly from 0 to 1 over the deposition time, so color shows the order in which material arrived. Reclaiming cuts at 45° from x = 0 towards x = 60 m in 1 m slices. The time slider shows the stockpile at any moment of the stacking.</p>
+    <p class="lede">Seven ways to simulate stacking and reclaiming, run on the same bed: 60 m long, 20 m deep, built up to an ideal 10 m pile. Material quality rises linearly from 0 to 1 over the deposition time, so color shows the order in which material arrived. Reclaiming cuts at 45° from x = 0 towards x = 60 m in 1 m slices. The time slider shows the stockpile at any moment of the stacking.</p>
   </header>
 
   <div class="controls" role="group" aria-label="Run selection">
@@ -221,7 +221,11 @@ td .na { color: var(--muted); }
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const METHOD_ORDER = ['mathematical', 'smooth', 'fast', 'hcp', 'detailed'];
+const METHOD_ORDER = ['mathematical', 'smooth', 'cone', 'formula', 'fast', 'hcp', 'detailed'];
+// Series colors by method, the same in every chart, the table and the controls
+const METHOD_COLORS = { mathematical: '--s1', smooth: '--s2', fast: '--s3', hcp: '--s4', detailed: '--s5', cone: '--s6', formula: '--s7' };
+// Methods without particles whose height grid follows the particle size
+const GRID_METHODS = ['cone', 'formula'];
 const RESOLUTION_LABELS = { low: '2 m', mid: '1 m', high: '0.5 m', 'very-high': '0.25 m' };
 const RAMP = ['#cde2fb', '#b7d3f6', '#9ec5f4', '#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5cab', '#184f95', '#104281', '#0d366b'];
 const METRICS = {
@@ -229,7 +233,7 @@ const METRICS = {
   F2: { label: 'F2 volume σ', fmt: v => v.toFixed(2), sub: 'F2: standard deviation of the slice volumes from the ideal stockpile in m³ (chevron patterns only).' },
   angle: { label: 'Repose angle', fmt: v => v.toFixed(1) + '°', sub: 'Angle of repose of the cone with the same height and volume as the simulated cone, fitted between 20 % and 80 % of the peak height and shown for every deposition.' },
   ridge: { label: 'Ridge σ', fmt: v => v.toFixed(3) + ' m', sub: 'Ridge σ: standard deviation of the pile height along the core center line at the end of each layer, averaged over the layers. Zero means the ridge stays level like in an ideal stockpile.' },
-  runtime: { label: 'Runtime', fmt: v => v < 10 ? v.toFixed(2) + ' s' : v < 600 ? v.toFixed(0) + ' s' : (v / 60).toFixed(0) + ' min', sub: 'Wall-clock time of stacking and reclaiming including the height map snapshots for the time slider, on one core of an i9-9900K.' },
+  runtime: { label: 'Runtime', fmt: v => v < 10 ? v.toFixed(2) + ' s' : v < 600 ? v.toFixed(0) + ' s' : (v / 60).toFixed(0) + ' min', sub: 'Wall-clock time of stacking and reclaiming including the height map snapshots for the time slider, on one core of the machine that generated the data, with other runs in parallel: a rough guide.' },
 };
 
 const state = { base: 'chevron-5', ends: '', resolution: 'mid', method: 'hcp', metric: 'F1', index: null, time: 1 };
@@ -238,7 +242,7 @@ const patternId = () => state.base + (LAYERED.includes(state.base) && state.ends
 Object.defineProperty(state, 'pattern', { get: patternId });
 const cache = new Map();
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const methodColor = m => css('--s' + (METHOD_ORDER.indexOf(m) + 1));
+const methodColor = m => css(METHOD_COLORS[m]);
 const $ = id => document.getElementById(id);
 
 function fetchJson(path) {
@@ -291,14 +295,20 @@ function renderControls() {
   segmented($('metric'), Object.entries(METRICS).map(([k, v]) => [k, v.label]), state.metric, k => { state.metric = k; renderTable(); renderControls(); });
 }
 function shortName(m) {
-  return { mathematical: 'Mathematical', smooth: 'Smooth', fast: 'Fast', hcp: 'HCP lattice', detailed: 'Detailed' }[m];
+  return { mathematical: 'Mathematical', smooth: 'Smooth', cone: 'Cone', formula: 'Formula', fast: 'Fast', hcp: 'HCP lattice', detailed: 'Detailed' }[m];
 }
 
 /* ---------- 3D scene ---------- */
 const canvas = $('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
-renderer.localClippingEnabled = true;
+// Without WebGL the page shows no 3D view, but the charts, the table and the notes still work
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+  renderer.localClippingEnabled = true;
+} catch (err) {
+  console.warn('No 3D view:', err);
+}
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.5, 500);
 camera.position.set(-14, 34, 52);
@@ -528,10 +538,16 @@ async function renderScene(run, data) {
   view.input = await fetchJson(`runs/${state.pattern}/input.json`);
   if (token !== renderToken) return;
   $('empty').hidden = true;
+  if (!renderer) {
+    $('empty').hidden = false;
+    $('empty-text').textContent = 'The 3D view needs WebGL, which this browser does not provide. The charts, the table and the notes below work without it.';
+    applyTime();
+    return;
+  }
   if (!run) {
     $('empty').hidden = false;
     $('empty-text').textContent = state.method === 'detailed'
-      ? 'Not run: the detailed simulation runs every pattern with 1 m particles and the cone and the chevrons of 1 and 5 layers with 0.5 m particles.'
+      ? 'Not run: the detailed simulation is expensive and runs only for the particle sizes the table below shows for this deposition.'
       : 'This run is not available.';
     return;
   }
@@ -588,7 +604,7 @@ function resize() {
     camera.updateProjectionMatrix();
   }
 }
-renderer.setAnimationLoop(() => { resize(); controls.update(); renderer.render(scene, camera); });
+renderer?.setAnimationLoop(() => { resize(); controls.update(); renderer.render(scene, camera); });
 
 /* ---------- Charts ---------- */
 function niceTicks(min, max, count) {
@@ -768,6 +784,8 @@ function renderFacts(run, data) {
     rows.push(['Runtime', METRICS.runtime.fmt(run.runtime)]);
     if (p) rows.push(['Particles', p.count.toLocaleString('en')], [p.shape === 'sphere' ? 'Sphere diameter' : 'Box edge', p.size.toFixed(3) + ' m']);
     if (data?.ppm3) rows.push(['Particles per m³', String(data.ppm3)]);
+    // The grid cells along the bed of the cone and formula simulations: the particle size, adjusted to tile the bed
+    if (data?.ppm3 && GRID_METHODS.includes(state.method)) rows.push(['Grid cell along x', (state.index.bed.x / Math.max(1, Math.round(state.index.bed.x * Math.cbrt(data.ppm3)))).toFixed(3) + ' m']);
     rows.push(['Reclaimed volume', mt.volume.toFixed(1) + ' m³'], ['F1 quality σ', mt.F1.toFixed(4)]);
     if (mt.F2 !== null) rows.push(['F2 volume σ', mt.F2.toFixed(2) + ' m³']);
     if (mt.angle !== null) rows.push(['Repose angle', mt.angle.toFixed(1) + '°']);
@@ -778,6 +796,8 @@ function renderFacts(run, data) {
   const notes = {
     mathematical: 'Bins each increment into the slice under the stacker. It has no stockpile geometry: the 3D view draws each reclaim slice as a 45° ridge holding its volume. Independent of particle size.',
     smooth: 'Spreads each increment along x with a Gaussian of σ = 5 m, then reclaims vertically. No stockpile geometry: the 3D view draws each slice as a 45° ridge. Independent of particle size.',
+    cone: 'No particles: every drop forms a 45° cone over the pile on a height grid of about the particle size, its apex solved so that the shell holds the volume of the drop. Deterministic and exactly volume conserving; the 3D view shows the surface.',
+    formula: 'The cone simulation reduced to the stacker line: with all drops on one line along the bed, every cross section follows in closed form from the cones of the drops, without a grid across the bed or in height. Needs a stacker that does not move across the bed; the 3D view shows the surface.',
     fast: 'The production simulator through the Python library: cubes in columns of a square grid, each falls to a lower neighbor column until none is lower.',
     hcp: 'Close-packed spheroids stacked ABAB (C++ lattice simulator). A particle rests only when all three sites below it are filled; piles are hexagonal pyramids, and the lattice is compressed vertically so that they hold the volume of a 45° cone (faces 46.4°, edges 42.3°).',
     detailed: 'Discrete element method: spheres of slightly different sizes leave the stacker 1.5 m above the pile, collide, slide and roll (Hertz-Mindlin contacts, Coulomb friction, rolling resistance) until they come to rest; the angle of repose of about 45° follows from the rolling resistance.',
