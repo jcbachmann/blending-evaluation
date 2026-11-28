@@ -15,17 +15,4 @@ updates:
     commit-message:
       prefix: "Bump"
 
-  # security updates of the lock file come as they are published; version updates once a month in one pull request
-  - package-ecosystem: "uv"
-    directory: "/"
-    schedule:
-      interval: "monthly"
-    cooldown:
-      default-days: 7
-    groups:
-      python-dependencies:
-        patterns: ["*"]
-        update-types: ["minor", "patch"]
-    commit-message:
-      prefix: "Bump"
-    open-pull-requests-limit: 5
+# uv.lock is updated by hand with uv lock: Dependabot's resolver fails on the split for TensorFlow on Intel macOS
