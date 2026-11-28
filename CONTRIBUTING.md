@@ -27,6 +27,12 @@ uv run pytest
 `uv run ruff check --fix .` and `uv run ruff format .` fix most findings. mypy checks every module; a `# type: ignore[<code>]` needs a
 reason in a comment on the same line.
 
+## Documentation
+
+The site in `docs/` (Sphinx with MyST Markdown) is built and published on GitHub Pages by `.github/workflows/docs.yml`. Every code example
+is a script in `docs/examples` that the build runs, and the figures and the data of the 3D viewer are generated, not committed;
+[docs/README.md](docs/README.md) shows how to build the site locally.
+
 ## Commits and pull requests
 
 * Keep `master` linear: rebase onto `master` instead of merging it into a branch.

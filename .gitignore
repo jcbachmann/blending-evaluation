@@ -26,3 +26,7 @@ htmlcov/
 .ipynb_checkpoints/
 .vscode/
 .DS_Store
+
+# Documentation build output
+/docs/_build/
+/docs/_generated/

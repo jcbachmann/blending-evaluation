@@ -1,12 +1,16 @@
 # Blending Evaluation
 
 [![CI](https://github.com/jcbachmann/blending-evaluation/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/jcbachmann/blending-evaluation/actions/workflows/ci.yml)
+[![Docs](https://github.com/jcbachmann/blending-evaluation/actions/workflows/docs.yml/badge.svg?branch=master)](https://jcbachmann.github.io/blending-evaluation/)
 [![codecov](https://codecov.io/gh/jcbachmann/blending-evaluation/graph/badge.svg)](https://codecov.io/gh/jcbachmann/blending-evaluation)
 [![PyPI version](https://img.shields.io/pypi/v/bmh)](https://pypi.org/project/bmh/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A collection of Python libraries and apps for simulation, optimization and evaluation of bulk material homogenization (bmh) in blending
 beds. The stockpile simulators themselves are C++, in [blending-simulation](https://github.com/jcbachmann/blending-simulation).
+
+**Documentation: [jcbachmann.github.io/blending-evaluation](https://jcbachmann.github.io/blending-evaluation/)**, with guides, the
+simulators explained and compared in a 3D viewer, and the API reference.
 
 | Package | Contents | On PyPI |
 |---|---|---|
@@ -30,8 +34,9 @@ Wheels of the simulator bindings (`blending_simulator_lib`) are published for Py
 
 ## Usage
 
-[`example.ipynb`](example.ipynb) stacks and reclaims a material and evaluates the result; the [bmh README](libraries/bmh) has the same
-example in short.
+[Getting started](https://jcbachmann.github.io/blending-evaluation/getting-started.html) stacks and reclaims a first material and
+evaluates the result, the [guides](https://jcbachmann.github.io/blending-evaluation/guides/index.html) go on from there. The same first example is in
+[`example.ipynb`](example.ipynb) and, in short, in the [bmh README](libraries/bmh).
 
 ## Development
 

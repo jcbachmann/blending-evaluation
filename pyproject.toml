@@ -31,6 +31,13 @@ dev = [
     "pyDOE3",
     "pqdm>=0.2.0",
 ]
+# The documentation site (docs/)
+docs = [
+    "sphinx",
+    "myst-parser",
+    "furo",
+    "sphinx-copybutton",
+]
 
 [tool.uv]
 workspace = { members = [
@@ -113,6 +120,10 @@ select = ["F", "B", "S", "A", "Q", "PT", "PIE", "RET", "E", "W", "UP", "SIM", "I
 ignore = ["S101", "S311", "SIM108", "TD001", "TD002", "TD003", "TD004", "TD005", "TD007", "BLE001", "N999", "DTZ001", "DTZ005", "DTZ007", "LOG015"]
 fixable = ["ALL"]
 unfixable = []
+
+[tool.ruff.lint.per-file-ignores]
+# the scripts and the configuration of the documentation site are standalone files, not a package
+"docs/**" = ["INP001"]
 
 [tool.ruff.format]
 quote-style = "double"
