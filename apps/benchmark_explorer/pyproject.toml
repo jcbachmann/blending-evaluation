@@ -1,7 +1,7 @@
 [project]
 name = "benchmark_explorer"
 version = "2026.2.2.dev0"
-description = "Benchmark Explorer"
+description = "Compares evaluations of the simulator benchmark with a standard evaluation"
 readme = "README.md"
 authors = [
     { name = "Michael Cipold", email = "github@cipold.de" }

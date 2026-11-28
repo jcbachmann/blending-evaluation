@@ -1,6 +1,7 @@
 # BMH Apps
 
-BMH Apps
+Command line tools on top of `bmh`: the jMetal benchmark experiments, the comparison of simulation methods and of optimization runs
+(`plot_fun`, `export_fun`, `plot_eaf`), and smaller studies such as the bulk density and the Chevron path.
 
 ## Configuration
 

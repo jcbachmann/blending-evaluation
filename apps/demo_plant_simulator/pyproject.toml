@@ -1,7 +1,7 @@
 [project]
 name = "demo_plant_simulator"
 version = "2026.2.2.dev0"
-description = "Demo Plant Simulator"
+description = "Demo plant built with plant_simulator"
 readme = "README.md"
 authors = [
     { name = "Michael Cipold", email = "github@cipold.de" }

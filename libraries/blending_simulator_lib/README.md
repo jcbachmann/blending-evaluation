@@ -36,7 +36,7 @@ sim.get_particles()  # dict of numpy arrays: position (n x 3 centers), size (n x
 sim.reclaim()  # dict of x, volume and the parameters per reclaimed slice
 ```
 
-The simulators are described in the README of the `blending-simulation` repository. `bmh.simulation.BslBlendingSimulator` wraps this
+The simulators are described in the README of [blending-simulation](https://github.com/jcbachmann/blending-simulation). `bmh.simulation.BslBlendingSimulator` wraps this
 class in the `BlendingSimulator` interface of `bmh`.
 
 `simulate_batch(data, columns, ..., lattice=False, threads=1, cone=False, formula=False, eight_height_scale=0.0, cone_footprint_x=0.0,
@@ -59,7 +59,7 @@ the package directory:
 uv run pybind11-stubgen blending_simulator_lib._blending_simulator_lib -o src
 ```
 
-The C++ simulator is fetched from the `blending-simulation` repository at the tag set in `CMakeLists.txt`. To build against a local
+The C++ simulator is fetched from [blending-simulation](https://github.com/jcbachmann/blending-simulation) at the tag set in `CMakeLists.txt`. To build against a local
 checkout instead, for example while changing both, point CMake's `FetchContent` to it:
 
 ```bash
