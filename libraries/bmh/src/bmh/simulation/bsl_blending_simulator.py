@@ -100,6 +100,7 @@ def simulate_batch(
     """
     Stack and reclaim many inputs at once like BslBlendingSimulator, in one call into the simulator: no Python per simulation,
     and with several threads the simulations run in parallel in this process.
+
     :param data: shape (inputs, rows, columns), for every input the rows of stack_reclaim_array
     :param columns: names of the columns of data
     :param seed: input i is seeded with seed + i; without a seed every simulation draws its own
@@ -248,6 +249,7 @@ class BslBlendingSimulator(BlendingSimulator):
         """
         Stack material and reclaim it without pandas, for callers that simulate many small inputs: pandas costs several times the simulation
         at a coarse detail level.
+
         :param data: one row per stacked portion, with the columns x, z and volume, a parameter column for each further name and optionally
             a timestamp column, which is ignored
         :param columns: names of the columns of data
@@ -262,6 +264,7 @@ class BslBlendingSimulator(BlendingSimulator):
     def stack_reclaim(self, material_deposition: MaterialDeposition) -> Material:
         """
         Stack material according to material deposition and reclaim into new blended material.
+
         :param material_deposition: material and deposition data, stacked as continuous drops on the simulator's grid
         :return: reclaimed material
         """

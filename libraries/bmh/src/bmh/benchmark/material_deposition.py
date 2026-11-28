@@ -12,6 +12,7 @@ from pandas import DataFrame
 def read_data_file(data_file: str) -> DataFrame:
     """
     Read data file provided in the arguments from tab separated file
+
     :param data_file: file which is read into pandas DataFrame
     :return: pandas DataFrame containing data contained in data_file
     """
@@ -29,6 +30,7 @@ def read_data_file(data_file: str) -> DataFrame:
 def write_data_file(data: DataFrame, data_file: str):
     """
     Write data file provided in the arguments to tab separated file
+
     :param data: pandas DataFrame containing data which is written to data_file
     :param data_file: file which is written from pandas DataFrame
     """
@@ -42,6 +44,7 @@ def check_required_columns(data: DataFrame, required_columns: Sequence[str]) -> 
     """
     Data is check whether all required columns are provided. A ValueError is raised if the data does not contain all
     required columns.
+
     :param data: data for which the check is performed
     :param required_columns: list of required columns
     """
@@ -134,6 +137,7 @@ class MaterialMeta:
     def get_material(self) -> Material:
         """
         Load data file on first call and buffer data to avoid unnecessary loading of data files
+
         :return: Material object containing data for this material
         """
         if self.data is None:
@@ -145,6 +149,7 @@ class MaterialMeta:
     def get_prediction(self) -> Material | None:
         """
         Load data file on first call and buffer data to avoid unnecessary loading of data files
+
         :return: Material object containing data for this prediction, None if there is no prediction file
         """
         if self.prediction is None and self.prediction_file is not None:
@@ -282,6 +287,7 @@ class DepositionMeta:
     def get_deposition(self) -> Deposition:
         """
         Load data file on first call and buffer data to avoid unnecessary loading of data files
+
         :return: Deposition object containing data for this deposition
         """
         if self.data is None:

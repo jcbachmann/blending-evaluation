@@ -6,6 +6,7 @@ import numpy as np
 def get_stockpile_volume(height, core_length):
     """
     Compute the volume of a stockpile given the height and core length
+
     :param height: stockpile height
     :param core_length: stockpile core length
     :return: stockpile volume

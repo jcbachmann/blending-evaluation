@@ -1,6 +1,7 @@
 def get_identifier(path: str) -> str:
     """
     Split by slashes and get last non-empty entry
+
     :param path: path from which the identifier is derived
     :return: identifier - last entry in path
     """
@@ -12,6 +13,7 @@ def get_identifier(path: str) -> str:
 def get_identifiers(paths: list[str]) -> list[str]:
     """
     Call get_identifier() for each path in the list
+
     :param paths: list of paths containing identifiers
     :return: list of identifiers
     """

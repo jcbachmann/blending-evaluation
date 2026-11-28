@@ -7,6 +7,7 @@ class BlendingSimulator:
     def __init__(self, bed_size_x: float, bed_size_z: float, **_kwargs):
         """
         Initialize blending simulator interface
+
         :param bed_size_x: bed size of blending bed in x direction (along the bed, stacker travel direction) in meters
         :param bed_size_z: bed size of blending bed in z direction (across the bed) in meters
         :param kwargs: optional additional parameters which are ignored in this interface implementation
@@ -17,6 +18,7 @@ class BlendingSimulator:
     def stack(self, timestamp: float, x: float, z: float, volume: float, parameter: list[float]) -> None:
         """
         Stacks specific volume of material with a list of parameters at position (x, z)
+
         :param timestamp: current timestamp
         :param x: x-position where material is stacked
         :param z: z-position where material is stacked
@@ -28,6 +30,7 @@ class BlendingSimulator:
     def reclaim(self) -> list[list[float | list[float]]]:
         """
         Reclaims the complete stockpile
+
         :return: list of volumes and material parameters after reclaiming the stockpile
         """
         raise NotImplementedError()
@@ -42,6 +45,7 @@ class BlendingSimulator:
     def stack_reclaim(self, material_deposition: MaterialDeposition) -> Material:
         """
         Stack material according to material deposition and reclaim into new blended material.
+
         :param material_deposition: material and deposition data, stacked as continuous drops on the simulator's grid
         :return: reclaimed material
         """

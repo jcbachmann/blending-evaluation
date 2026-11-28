@@ -48,6 +48,7 @@ class SimulatorMeta:
     def to_dict(self) -> dict:
         """
         Write all relevant meta information about this reference into a dict.
+
         :return: dict with relevant meta information about this reference
         """
         return {

@@ -8,6 +8,7 @@ from .stockpile_math import get_ideal_stockpile_volumes
 def get_ideal_reclaimed_material(reclaimed: Material, x_min: float, x_max: float, rule: str = "integrated") -> Material:
     """
     Ideal version of a reclaimed material: all parameters at their volume weighted average and the volume curve of an ideal stockpile
+
     :param reclaimed: reclaimed material with an x column
     :param x_min: first reclaim position of the stockpile core
     :param x_max: last reclaim position of the stockpile core
