@@ -15,15 +15,18 @@ TensorFlow (the tests that need TensorFlow are skipped without it).
 
 ## Checks
 
-Continuous integration runs these on Linux, Windows and macOS for every pull request; run them before committing:
+Continuous integration runs these for every pull request, the tests on Linux, Windows and macOS; run them before committing:
 
 ```bash
 uv run ruff check .
 uv run ruff format --check .
+uv run mypy libraries apps
 uv run pytest
 ```
 
-`uv run ruff check --fix .` and `uv run ruff format .` fix most findings.
+`uv run ruff check --fix .` and `uv run ruff format .` fix most findings. mypy checks every module except those listed under
+`[[tool.mypy.overrides]]` in the root `pyproject.toml`, which had type errors when the check was introduced; once a listed module
+passes, remove it from the list.
 
 ## Commits and pull requests
 
