@@ -24,9 +24,8 @@ uv run mypy libraries apps
 uv run pytest
 ```
 
-`uv run ruff check --fix .` and `uv run ruff format .` fix most findings. mypy checks every module except those listed under
-`[[tool.mypy.overrides]]` in the root `pyproject.toml`, which had type errors when the check was introduced; once a listed module
-passes, remove it from the list.
+`uv run ruff check --fix .` and `uv run ruff format .` fix most findings. mypy checks every module; a `# type: ignore[<code>]` needs a
+reason in a comment on the same line.
 
 ## Commits and pull requests
 
