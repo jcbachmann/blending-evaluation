@@ -104,8 +104,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-15-intel, macos-latest]
-        # every platform tests the oldest supported Python from .python-version; the newest one, for which wheels are published too,
-        # is tested on Linux
+        # every platform tests the oldest supported Python from .python-version (the empty value); the newest one, for which wheels are
+        # published too, is tested on Linux. The empty value is needed: without a python key in the matrix, the include entry would be
+        # merged into the ubuntu-latest combination instead of adding one
+        python: [""]
         include:
           - os: ubuntu-latest
             python: "3.14"
