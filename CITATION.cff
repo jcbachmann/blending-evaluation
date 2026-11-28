@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, with the version you used."
+type: software
+title: "Blending Evaluation"
+abstract: >-
+  Python libraries and apps for the simulation, optimization and evaluation of bulk material homogenization in blending beds:
+  materials and stacker depositions, stacking and reclaiming with stockpile simulators, the evaluation of the reclaimed material,
+  deposition optimization and surrogate models of the objectives.
+authors:
+  - family-names: Cipold
+    given-names: Michael
+    orcid: "https://orcid.org/0000-0001-7060-2259"
+repository-code: "https://github.com/jcbachmann/blending-evaluation"
+license: MIT
+keywords:
+  - bulk material homogenization
+  - blending bed
+  - stockpile simulation
+  - multi-objective optimization
+  - surrogate model
