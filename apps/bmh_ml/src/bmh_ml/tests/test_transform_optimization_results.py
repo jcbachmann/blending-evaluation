@@ -146,6 +146,26 @@ def test_results_on_the_surrogate_with_only_the_depositions_are_recomputed_for_t
     assert "Unexpected variable length" not in caplog.text
 
 
+@pytest.mark.usefixtures("no_plots")
+def test_results_on_the_surrogate_without_their_material_are_recomputed_for_the_fallback_material(tmp_path, monkeypatch, caplog):
+    monkeypatch.chdir(tmp_path)
+    transform.get_fallback_material.cache_clear()
+    used: list[np.ndarray] = []
+    monkeypatch.setattr(transform, "evaluate_sims_with_profiles", lambda materials, depositions, *_a, **_k: fake_simulation(used, materials, depositions))
+    columns = ["f1", "f2", *[f"m{i + 1}" for i in range(MATERIAL_LENGTH)], *[f"d{i + 1}" for i in range(DEPOSITION_LENGTH)]]
+    training_data = pd.DataFrame([[0.0, 0.0, *OTHER_MATERIAL, *np.full(DEPOSITION_LENGTH, 20.0)]], columns=columns)
+    training_data.to_csv(tmp_path / "training_data.csv", index=False)
+    write_result(tmp_path / "output" / "lstm_model", "depositions_only.json", variables=deposition_variables())  # neither stored nor in the variables
+
+    with caplog.at_level(logging.WARNING):
+        transform.recompute_lstm_results_with_simulation("training_data.csv")
+
+    assert len(used) == SOLUTIONS
+    assert all(material.tolist() == OTHER_MATERIAL.tolist() for material in used)
+    assert "first row of training_data.csv" in caplog.text
+    assert "Failed to process" not in caplog.text
+
+
 class FakeSurrogate:
     model_set = "fake_set"
 

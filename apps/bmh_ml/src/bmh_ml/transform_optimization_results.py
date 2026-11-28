@@ -229,7 +229,7 @@ def iter_json_files(root: str) -> Iterable[str]:
             yield os.path.join(root, name)
 
 
-def recompute_lstm_results_with_simulation() -> None:
+def recompute_lstm_results_with_simulation(training_data_file: str = TRAINING_DATA_FILE) -> None:
     lstm_dir = os.path.join("output", "lstm_model")
     if not os.path.isdir(lstm_dir):
         logging.info("No directory output/lstm_model found — skipping")
@@ -240,7 +240,9 @@ def recompute_lstm_results_with_simulation() -> None:
             # the depositions (20), in results from before 2026-10-18 after the fixed material (70 in all)
             variables, objectives, material_variables = load_result_file(path, (DEPOSITION_LENGTH, MATERIAL_LENGTH + DEPOSITION_LENGTH))
             dep_vars = variables[:, -DEPOSITION_LENGTH:]
-            context = get_cache_context(material_variables, model_set=None)  # type: ignore[arg-type]  # possible bug: a result without its material fails here (TypeError, logged), the LSTM path falls back to get_fallback_material
+            if material_variables is None:
+                material_variables = get_fallback_material(training_data_file)
+            context = get_cache_context(material_variables, model_set=None)
             recomputed = recompute_cached(path, "sim", dep_vars, partial(compute_with_simulation, material_variables=material_variables), context)
             save_comparison_plots(path, objectives, recomputed, "sim", "LSTM original vs Simulation recomputed")
         except Exception as e:
@@ -277,7 +279,7 @@ def recompute_simulation_results_with_lstm(model_set: str, training_data_file: s
 def main(args: argparse.Namespace):
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO)
 
-    recompute_lstm_results_with_simulation()
+    recompute_lstm_results_with_simulation(args.training_data)
     recompute_simulation_results_with_lstm(args.model_set, args.training_data)
 
 
