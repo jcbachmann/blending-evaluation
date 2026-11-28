@@ -1,6 +1,7 @@
 import logging
 import os
 import uuid
+from collections.abc import Sequence
 from typing import ClassVar
 
 import numpy as np
@@ -37,7 +38,7 @@ def write_data_file(data: DataFrame, data_file: str):
     data.to_csv(data_file, sep="\t", index=False)
 
 
-def check_required_columns(data: DataFrame, required_columns: list[str]) -> None:
+def check_required_columns(data: DataFrame, required_columns: Sequence[str]) -> None:
     """
     Data is check whether all required columns are provided. A ValueError is raised if the data does not contain all
     required columns.
@@ -141,10 +142,10 @@ class MaterialMeta:
 
         return self.data
 
-    def get_prediction(self) -> Material:
+    def get_prediction(self) -> Material | None:
         """
         Load data file on first call and buffer data to avoid unnecessary loading of data files
-        :return: Material object containing data for this prediction
+        :return: Material object containing data for this prediction, None if there is no prediction file
         """
         if self.prediction is None and self.prediction_file is not None:
             prediction_data = read_data_file(os.path.join(self.path, self.prediction_file))

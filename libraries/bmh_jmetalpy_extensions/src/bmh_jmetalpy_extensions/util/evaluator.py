@@ -2,6 +2,7 @@ import contextlib
 import functools
 from abc import ABC, abstractmethod
 from multiprocessing import Pool
+from typing import TYPE_CHECKING, TypeVar
 
 with contextlib.suppress(ImportError):
     import dask
@@ -10,7 +11,12 @@ with contextlib.suppress(ImportError):
     from dask.distributed import Client, LocalCluster
 
 from jmetal.core.problem import Problem
-from jmetal.util.evaluator import Evaluator, S
+from jmetal.util.evaluator import Evaluator
+
+if TYPE_CHECKING:
+    from multiprocessing.pool import Pool as PoolType
+
+S = TypeVar("S")
 
 
 class EvaluatorObserver:
@@ -46,9 +52,10 @@ def evaluate_solution(solution, problem):
 class MultiprocessEvaluator(ObservableEvaluator[S]):
     def __init__(self, processes=None, observer: EvaluatorObserver | None = None):
         super().__init__(observer)
-        self.pool = Pool(processes)
+        self.pool: PoolType | None = Pool(processes)
 
     def observed_evaluate(self, solution_list: list[S], problem: Problem) -> list[S]:
+        assert self.pool is not None, "evaluator was stopped"
         return self.pool.map(functools.partial(evaluate_solution, problem=problem), solution_list)
 
     def stop(self):

@@ -36,6 +36,8 @@ class ReclaimedMaterialEvaluator:
 
     def get_volume_stdev(self) -> float:
         if self._volume_stdev is None:
+            if self.x_min is None or self.x_max is None:
+                raise TypeError("need x_min and x_max for the volume standard deviation")
             data = self.reclaimed.data
             ideal_volumes = get_ideal_stockpile_volumes(data["x"].to_numpy(), data["volume"].sum(), self.x_min, self.x_max, rule=self.rule)
             self._volume_stdev = stdev(ideal_volumes - data["volume"].to_numpy())

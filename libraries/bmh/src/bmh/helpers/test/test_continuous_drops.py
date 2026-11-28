@@ -1,3 +1,5 @@
+from typing import Any
+
 import blending_simulator_lib
 import numpy as np
 import pytest
@@ -110,9 +112,14 @@ def test_the_drops_of_a_material_deposition_come_from_the_native_code_with_their
 
     from ...benchmark.material_deposition import Deposition, Material, MaterialDeposition
 
-    calls = []
+    calls: list[dict[str, Any]] = []
     native = blending_simulator_lib.continuous_drops
-    monkeypatch.setattr(blending_simulator_lib, "continuous_drops", lambda *args, **kwargs: (calls.append(kwargs), native(*args, **kwargs))[1])
+
+    def recording_native(*args, **kwargs):
+        calls.append(kwargs)
+        return native(*args, **kwargs)
+
+    monkeypatch.setattr(blending_simulator_lib, "continuous_drops", recording_native)
     material = Material.from_data(pd.DataFrame({"timestamp": np.linspace(0.0, 100.0, 5), "volume": np.full(5, 20.0), "quality": np.arange(5.0)}))
     deposition = Deposition.from_data(
         pd.DataFrame({"timestamp": [0.0, 50.0, 100.0], "x": [5.0, 45.0, 5.0], "z": [10.0] * 3}), bed_size_x=50, bed_size_z=20, reclaim_x_per_s=0.5

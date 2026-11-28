@@ -80,7 +80,7 @@ class FastNSGAII(GeneticAlgorithm[S, R]):
         :param offspring_population: Offspring population.
         :return: New population after ranking and crowding distance selection is applied.
         """
-        ranking = FastestNonDominatedRanking()
+        ranking: FastestNonDominatedRanking[S] = FastestNonDominatedRanking()
         density_estimator = CrowdingDistance()
 
         r = RankingAndDensityEstimatorReplacement(ranking, density_estimator, RemovalPolicyType.ONE_SHOT)

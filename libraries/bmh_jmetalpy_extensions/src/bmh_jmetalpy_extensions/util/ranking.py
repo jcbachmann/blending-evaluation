@@ -2,10 +2,11 @@ import itertools
 from functools import lru_cache
 from typing import TypeVar
 
+from jmetal.core.solution import Solution
 from jmetal.util.comparator import Comparator, SolutionAttributeComparator
 from jmetal.util.ranking import Ranking
 
-S = TypeVar("S")
+S = TypeVar("S", bound=Solution)
 
 
 # This is a caching implementation of the compare method of DominanceComparator
@@ -33,7 +34,7 @@ class FastestNonDominatedRanking(Ranking[list[S]]):
     def __init__(self):
         super().__init__()
 
-    def compute_ranking(self, solutions: list[S], k: int | None = None):  # noqa: C901
+    def compute_ranking(self, solutions: list[S], k: int | None = None) -> list[list[S]]:  # noqa: C901
         """Compute ranking of solutions.
 
         :param solutions: Solution list.
@@ -43,10 +44,10 @@ class FastestNonDominatedRanking(Ranking[list[S]]):
         dominating_ith = [0 for _ in range(len(solutions))]
 
         # list of solutions dominated by solution ith
-        ith_dominated = [[] for _ in range(len(solutions))]
+        ith_dominated: list[list[int]] = [[] for _ in range(len(solutions))]
 
         # front[i] contains the list of solutions belonging to front i
-        front = [[] for _ in range(len(solutions) + 1)]
+        front: list[list[int]] = [[] for _ in range(len(solutions) + 1)]
 
         # Convert objectives to tuples to enable use of lru_cache
         tupelized_objectives = [tuple(solution.objectives) for solution in solutions]
@@ -83,17 +84,14 @@ class FastestNonDominatedRanking(Ranking[list[S]]):
                             front[i].append(q)
                             solutions[q].attributes["dominance_ranking"] = i
 
-        self.ranked_sublists = [[]] * i
+        self.ranked_sublists: list[list[S]] = [[]] * i
         for j in range(i):
-            q = [0] * len(front[j])
-            for m in range(len(front[j])):
-                q[m] = solutions[front[j][m]]
-            self.ranked_sublists[j] = q
+            self.ranked_sublists[j] = [solutions[index] for index in front[j]]
 
         if k:
             count = 0
-            for i, front in enumerate(self.ranked_sublists):
-                count += len(front)
+            for i, sublist in enumerate(self.ranked_sublists):
+                count += len(sublist)
                 if count >= k:
                     self.ranked_sublists = self.ranked_sublists[: i + 1]
                     break

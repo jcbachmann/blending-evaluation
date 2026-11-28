@@ -24,7 +24,7 @@ def process_material_deposition(material: Material, deposition: Deposition, ppm3
     return sim.stack_reclaim(material_deposition)
 
 
-def verify_timestamps(timestamps: list[float], *, number_of_variables: int, max_timestamp: float, deposition_prefix: Deposition = None):
+def verify_timestamps(timestamps: list[float], *, number_of_variables: int, max_timestamp: float, deposition_prefix: Deposition | None = None):
     if len(timestamps) != number_of_variables:
         raise ValueError(f"Length of timestamps {len(timestamps)} does not match length of variables {number_of_variables}")
 
@@ -150,13 +150,15 @@ class HomogenizationProblem(FloatProblem):
         x_max: float,
         material: Material,
         number_of_variables: int = 2,
-        deposition_prefix: Deposition = None,
+        deposition_prefix: Deposition | None = None,
         v_max: float,
         ppm3: float,
         timestamps: list[float] | None = None,
         objectives: list[str] | None = None,
     ):
         super().__init__()
+        if objectives is None:
+            raise TypeError("need the objectives")
 
         # Copy parameters
         self.deposition_meta = deposition_meta
@@ -168,7 +170,7 @@ class HomogenizationProblem(FloatProblem):
         self.v_max = v_max
         self.ppm3 = ppm3
         self.timestamps = timestamps
-        self.objectives = objectives
+        self.objectives: list[str] = objectives
 
         # Buffer values
         self.max_timestamp = material.data["timestamp"].iloc[-1]
@@ -176,7 +178,7 @@ class HomogenizationProblem(FloatProblem):
         # Check timestamps
         if timestamps:
             verify_timestamps(
-                self.timestamps, number_of_variables=self.number_of_variables, max_timestamp=self.max_timestamp, deposition_prefix=self.deposition_prefix
+                timestamps, number_of_variables=self.number_of_variables, max_timestamp=self.max_timestamp, deposition_prefix=self.deposition_prefix
             )
 
         # Reference deposition (full speed Chevron deposition)

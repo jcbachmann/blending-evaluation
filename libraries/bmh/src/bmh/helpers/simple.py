@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import numpy as np
 import pandas as pd
 
@@ -6,7 +8,7 @@ from bmh.helpers.bed_setup import STACKING_TIME
 from bmh.simulation.bsl_blending_simulator import BslBlendingSimulator
 
 
-def generate_material(quality: list[float], total_volume: float, duration: float = STACKING_TIME) -> Material:
+def generate_material(quality: Sequence[float] | np.ndarray, total_volume: float, duration: float = STACKING_TIME) -> Material:
     """A material of one portion per quality: equal shares of the total volume at evenly spaced timestamps from 0 to `duration`."""
     n = len(quality)
     return Material.from_data(pd.DataFrame({"timestamp": np.linspace(0, duration, n), "volume": [total_volume / n] * n, "quality": quality}))

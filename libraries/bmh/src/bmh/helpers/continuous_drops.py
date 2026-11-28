@@ -79,7 +79,12 @@ def continuous_drops(
     bounds_t = np.asarray(portion_times, dtype=float)
     tx = np.asarray(path_times, dtype=float)
     x = np.asarray(path_x, dtype=float)
-    zs = np.full(len(tx), float(z)) if path_z is None else np.asarray(path_z, dtype=float)
+    if path_z is None:
+        if z is None:
+            raise TypeError("need z for a path without path_z")
+        zs = np.full(len(tx), float(z))
+    else:
+        zs = np.asarray(path_z, dtype=float)
     n = len(volumes)
     if len(bounds_t) != n + 1 or len(parameters) != n:
         raise ValueError("need n + 1 portion times and n parameter rows for n portions")

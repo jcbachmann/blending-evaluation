@@ -1,4 +1,5 @@
 import contextlib
+from typing import cast
 
 import blending_simulator_lib
 import numpy as np
@@ -90,12 +91,14 @@ def test_bsl_stack_reclaim():
     sim.stack(1.0, 40.0, 5.0, 100.0, [3.0, 30.0])  # noqa: PD013
 
     reclaimed = sim.reclaim()
+    volumes = [cast("float", v) for _, v, _ in reclaimed]
+    qualities = [cast("list[float]", q) for _, _, q in reclaimed]
 
-    volume = sum(v for _, v, _ in reclaimed)
+    volume = sum(volumes)
     assert volume == pytest.approx(200.0)
     for i, expected in enumerate([2.0, 20.0]):
-        assert sum(v * q[i] for _, v, q in reclaimed) / volume == pytest.approx(expected)
-    assert all(len(q) == 2 for _, _, q in reclaimed)
+        assert sum(v * q[i] for v, q in zip(volumes, qualities, strict=True)) / volume == pytest.approx(expected)
+    assert all(len(q) == 2 for q in qualities)
 
 
 @pytest.mark.parametrize("ppm3", [1.0, 8.0, 64.0])
@@ -243,9 +246,14 @@ def test_formula_rejects_lateral_stacker_motion_and_a_second_simulator():
 )
 def test_stack_reclaim_drops_continuously_on_the_simulator_grid(sim, monkeypatch):
     material_deposition = make_material_deposition()
-    stacked = []
+    stacked: list[tuple[float, float]] = []
     original = material_deposition.drops
-    monkeypatch.setattr(material_deposition, "drops", lambda cx, cz: stacked.append((cx, cz)) or original(cx, cz))
+
+    def recording_drops(cx, cz):
+        stacked.append((cx, cz))
+        return original(cx, cz)
+
+    monkeypatch.setattr(material_deposition, "drops", recording_drops)
 
     reclaimed = sim.stack_reclaim(material_deposition)
 

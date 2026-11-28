@@ -35,7 +35,7 @@ def solutions_to_fitness_values(solutions: list[S], number_of_objectives: int):
 class VerboseHoardingAlgorithmObserver(Observer):
     def __init__(self, number_of_objectives: int):
         self.number_of_objectives = number_of_objectives
-        self.population = []
+        self.population: list[FloatSolution] = []
         self.last_evaluations: int | None = None
         self.last_computing_time: float | None = None
         self.logger = logging.getLogger(__name__)
@@ -86,11 +86,11 @@ class HoardingEvaluatorObserver(EvaluatorObserver):
 
 
 def get_evaluator(  # noqa: C901
-    evaluator_str: str | None, *, kwargs: dict[str, Any], evaluator_observer: EvaluatorObserver
+    evaluator_str: str | None, *, kwargs: dict[str, Any], evaluator_observer: EvaluatorObserver | None
 ) -> Evaluator[S] | None:
     logger = logging.getLogger(__name__)
 
-    evaluator_kwargs = {"observer": evaluator_observer}
+    evaluator_kwargs: dict[str, Any] = {"observer": evaluator_observer}
 
     def get_dask_evaluator():
         nonlocal evaluator_kwargs
@@ -118,7 +118,9 @@ def get_evaluator(  # noqa: C901
 
     def get_multiprocess_evaluator():
         if "offspring_size" in kwargs and kwargs.get("offspring_size"):
-            evaluator_kwargs["processes"] = min(os.cpu_count(), kwargs.get("offspring_size"))
+            cpu_count = os.cpu_count()
+            assert cpu_count is not None, "number of CPUs unknown"
+            evaluator_kwargs["processes"] = min(cpu_count, kwargs["offspring_size"])
         return MultiprocessEvaluator
 
     def get_none():
@@ -152,8 +154,8 @@ def get_algorithm(
     variables: int,
     population_size: int,
     max_evaluations: int,
-    evaluator: Evaluator[S],
-    population_generator: Generator,
+    evaluator: Evaluator[S] | None,
+    population_generator: Generator | None,
     kwargs: dict[str, Any],
 ) -> Algorithm:
     logger = logging.getLogger(__name__)
@@ -290,9 +292,9 @@ class DepositionOptimizer(PlotServerInterface):
         *,
         material: Material,
         variables: int,
-        deposition_prefix: Deposition = None,
+        deposition_prefix: Deposition | None = None,
         timestamps: list[float] | None = None,
-        population_generator: Generator = None,
+        population_generator: Generator | None = None,
     ) -> None:
         if self.algorithm_observer:
             self.algorithm_observer.reset()
@@ -422,6 +424,7 @@ class DepositionOptimizer(PlotServerInterface):
         raise RuntimeError("DepositionOptimizer not initialized")
 
     def get_reference(self) -> OptimizationResult | None:
+        assert self.problem is not None, "DepositionOptimizer not initialized"
         deposition, material, objectives = self.problem.get_reference_relative()
         return OptimizationResult(
             deposition=deposition,
@@ -432,14 +435,17 @@ class DepositionOptimizer(PlotServerInterface):
         )
 
     def get_ideal_reclaimed_material(self) -> Material:
+        assert self.problem is not None, "DepositionOptimizer not initialized"
         _, material, _ = self.problem.get_reference_relative()
         return get_ideal_reclaimed_material(material, self.x_min, self.x_max)
 
     def get_final_results(self) -> list[OptimizationResult]:
         self.logger.debug("Collecting final results")
+        assert self.algorithm is not None, "DepositionOptimizer not initialized"
         return self.solutions_to_optimization_results(self.algorithm.get_result())
 
     def solutions_to_optimization_results(self, solutions: list[S]) -> list[OptimizationResult]:
+        assert self.problem is not None, "DepositionOptimizer not initialized"
         objective_labels = self.problem.get_objective_labels()
         return [
             OptimizationResult(

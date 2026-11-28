@@ -91,7 +91,9 @@ def stops_path(volume: float, duration: float, x_min: float, x_max: float, layer
     """
     seconds_per_volume = duration / volume
     t = 0.0
-    timestamps, positions, layer_ends = [], [], []
+    timestamps: list[float] = []
+    positions: list[float] = []
+    layer_ends: list[float] = []
     for k, layer in enumerate(schedule(volume, x_min, x_max, layers, shrinking, tan_theta)):
         here, there = (layer["low"], layer["high"]) if k % 2 == 0 else (layer["high"], layer["low"])
         if positions and positions[-1] != here:
@@ -109,5 +111,4 @@ def stops_path(volume: float, duration: float, x_min: float, x_max: float, layer
         positions.append(there)
         layer_ends.append(t)
     # The moves between turning points take a small share of the time, scale it away so that the path ends with the material flow
-    timestamps = np.array(timestamps) * duration / t
-    return timestamps, np.array(positions), [e * duration / t for e in layer_ends]
+    return np.array(timestamps) * duration / t, np.array(positions), [e * duration / t for e in layer_ends]

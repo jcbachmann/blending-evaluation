@@ -36,7 +36,7 @@ class BokehPlotServer(PlotServer):
         reference_path_source = ColumnDataSource({"timestamp": [], "x": []})
 
         parameter_labels = self.plot_server_interface.get_parameter_labels()
-        material_source_data = {p: [] for p in parameter_labels}
+        material_source_data: dict[str, list[float]] = {p: [] for p in parameter_labels}
         material_source_data.update({"timestamp": [], "tonnage": []})
         material_input_source = ColumnDataSource(material_source_data)
         best_path_material_output_source = ColumnDataSource(material_source_data)
@@ -48,7 +48,7 @@ class BokehPlotServer(PlotServer):
 
         palette = Category10[10]
 
-        scatter_fig = figure(
+        scatter_fig = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
             title="Solutions",
             plot_width=750,
             plot_height=750,
@@ -56,8 +56,8 @@ class BokehPlotServer(PlotServer):
             y_axis_label="f2 Volume StDev",
             tools="pan,wheel_zoom,reset,hover,tap",
             active_scroll="wheel_zoom",
-            x_range=Range1d(0.0, 2.0),
-            y_range=Range1d(0.0, 2.0),
+            x_range=Range1d(start=0.0, end=2.0),
+            y_range=Range1d(start=0.0, end=2.0),
         )
         scatter_fig.scatter(
             x="f1",
@@ -112,15 +112,17 @@ class BokehPlotServer(PlotServer):
         )
         scatter_fig.legend.location = "top_right"
 
-        path_fig = figure(
+        path_x_range = Range1d(start=0)
+        path_y_range = Range1d(start=0)
+        path_fig = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
             title="Deposition",
             plot_width=750,
             plot_height=400,
             tools="pan,wheel_zoom,reset,hover",
             x_axis_label="Timestamp",
             y_axis_label="Position",
-            x_range=Range1d(start=0),
-            y_range=Range1d(start=0),
+            x_range=path_x_range,
+            y_range=path_y_range,
             x_axis_type="datetime",
         )
         path_fig.line(x="timestamp", y="x", legend_label="Best", source=best_path_source, color=palette[2])
@@ -129,14 +131,15 @@ class BokehPlotServer(PlotServer):
         path_fig.ray(x="t_start", y=0, color="black", length=0, angle=90, angle_units="deg", alpha=0.5, source=progress_source)
         path_fig.legend.location = "top_right"
 
-        material_input_fig = figure(
+        material_input_x_range = Range1d(start=0)
+        material_input_fig = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
             title="Material Input",
             plot_width=750,
             plot_height=400,
             tools="pan,wheel_zoom,reset,hover",
             x_axis_label="Timestamp",
             y_axis_label="Parameter",
-            x_range=Range1d(start=0),
+            x_range=material_input_x_range,
             x_axis_type="datetime",
         )
         for i, p in enumerate(parameter_labels):
@@ -149,7 +152,7 @@ class BokehPlotServer(PlotServer):
             )
         material_input_fig.legend.location = "top_right"
 
-        material_input_fig_volume = figure(
+        material_input_fig_volume = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
             title="Material Input Tonnage",
             plot_width=750,
             plot_height=400,
@@ -162,7 +165,8 @@ class BokehPlotServer(PlotServer):
         )
         material_input_fig_volume.line(x="timestamp", y="tonnage", source=material_input_source, color="black")
 
-        material_output_fig = figure(
+        material_output_x_range = Range1d(start=0)
+        material_output_fig = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
             title="Material Output",
             plot_width=750,
             plot_height=400,
@@ -170,7 +174,7 @@ class BokehPlotServer(PlotServer):
             x_axis_label="Timestamp",
             y_axis_label="Parameter",
             x_axis_type="datetime",
-            x_range=Range1d(start=0),
+            x_range=material_output_x_range,
             y_range=material_input_fig.y_range,
         )
         for i, p in enumerate(parameter_labels):
@@ -196,7 +200,7 @@ class BokehPlotServer(PlotServer):
             )
         material_output_fig.legend.location = "top_right"
 
-        material_output_fig_volume = figure(
+        material_output_fig_volume = figure(  # type: ignore[call-arg]  # possible bug: bokeh 3 removed plot_width and plot_height (AttributeError), its stubs also miss the figure options
             title="Material Output Tonnage",
             plot_width=750,
             plot_height=400,
@@ -259,6 +263,7 @@ class BokehPlotServer(PlotServer):
                     "f2": [solution.objectives[1]],
                 }
 
+                assert solution.reclaimed_material is not None
                 df = solution.reclaimed_material.data.copy()
                 df["tonnage"] = 3600 * df["volume"] / (df["timestamp"] - df["timestamp"].shift(1).fillna(0))
                 df = df[df["tonnage"] > 0.0]
@@ -293,12 +298,12 @@ class BokehPlotServer(PlotServer):
 
                 start = len(all_source.data["f1"])
                 all_data = self.plot_server_interface.get_new_solutions(start)
-                all_data["color"] = [Viridis256[min(int((j + start) / 100), 255)] for j in range(len(all_data["f1"]))]
+                colors = [Viridis256[min(int((j + start) / 100), 255)] for j in range(len(all_data["f1"]))]
                 all_source.stream(
                     {
                         "f1": all_data["f1"],
                         "f2": all_data["f2"],
-                        "color": all_data["color"],
+                        "color": colors,
                     }
                 )
 
@@ -310,12 +315,13 @@ class BokehPlotServer(PlotServer):
                         "timestamp": best_solution.deposition.data["timestamp"] * 1000,
                         "x": best_solution.deposition.data["x"],
                     }
-                    path_fig.x_range.end = best_solution.deposition.meta.time * 1000
-                    path_fig.y_range.end = best_solution.deposition.meta.bed_size_x
+                    path_x_range.end = best_solution.deposition.meta.time * 1000
+                    path_y_range.end = best_solution.deposition.meta.bed_size_x
                     best_source.data = {
                         "f1": [best_solution.objectives[0]],
                         "f2": [best_solution.objectives[1]],
                     }
+                    assert best_solution.reclaimed_material is not None
                     df = best_solution.reclaimed_material.data.copy()
                     df["tonnage"] = 3600 * df["volume"] / (df["timestamp"] - df["timestamp"].shift(1).fillna(0))
                     df = df[df["tonnage"] > 0.0]
@@ -334,13 +340,14 @@ class BokehPlotServer(PlotServer):
                         "f2": [reference.objectives[1]],
                     }
 
+                    assert reference.reclaimed_material is not None
                     df = reference.reclaimed_material.data.copy()
                     df["tonnage"] = 3600 * df["volume"] / (df["timestamp"] - df["timestamp"].shift(1).fillna(0))
                     df = df[df["tonnage"] > 0.0]
                     data = {p: df[p] for p in parameter_labels}
                     data.update({"timestamp": df["timestamp"] * 1000, "tonnage": df["tonnage"]})
                     reference_path_material_output_source.data = data
-                    material_output_fig.x_range.end = reference.reclaimed_material.meta.time * 1000
+                    material_output_x_range.end = reference.reclaimed_material.meta.time * 1000
 
                 ideal = self.plot_server_interface.get_ideal_reclaimed_material()
                 if ideal:
@@ -356,7 +363,7 @@ class BokehPlotServer(PlotServer):
                     df = material.data.copy()
                     df["tonnage"] = 3600 * df["volume"] / (df["timestamp"] - df["timestamp"].shift(1).fillna(0))
                     data.update({"timestamp": df["timestamp"] * 1000, "tonnage": df["tonnage"]})
-                    material_input_fig.x_range.end = material.meta.time * 1000
+                    material_input_x_range.end = material.meta.time * 1000
                     material_input_source.data = data
 
                 progress = self.plot_server_interface.get_progress()
