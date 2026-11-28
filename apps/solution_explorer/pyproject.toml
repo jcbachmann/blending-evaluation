@@ -1,6 +1,6 @@
 [project]
 name = "solution_explorer"
-version = "2026.2.2"
+version = "2026.2.3.dev0"
 description = "Explores the solutions of a deposition optimization"
 readme = "README.md"
 authors = [

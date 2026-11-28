@@ -1,6 +1,6 @@
 [project]
 name = "data_explorer"
-version = "2026.2.2"
+version = "2026.2.3.dev0"
 description = "Qt and matplotlib GUI to browse and rate entries such as benchmark results or optimization solutions"
 readme = "README.md"
 authors = [

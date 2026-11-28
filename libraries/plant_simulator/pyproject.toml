@@ -1,6 +1,6 @@
 [project]
 name = "plant_simulator"
-version = "2026.2.2"
+version = "2026.2.3.dev0"
 description = "Discrete time simulation of a bulk material handling plant"
 readme = "README.md"
 authors = [

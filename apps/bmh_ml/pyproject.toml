@@ -1,6 +1,6 @@
 [project]
 name = "bmh_ml"
-version = "2026.2.2"
+version = "2026.2.3.dev0"
 description = "Surrogate models of the blending simulator objectives: datasets, training, tracking and transfer tests"
 readme = "README.md"
 authors = [
