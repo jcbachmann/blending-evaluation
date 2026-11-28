@@ -20,6 +20,7 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
     "sphinx.ext.intersphinx",
+    "notfound.extension",
 ]
 # `name` in docstrings refers to Python objects and links to them where they resolve
 default_role = "py:obj"
@@ -37,7 +38,10 @@ exclude_patterns = ["_build", "_generated/extra", "scripts", "README.md"]
 
 html_theme = "furo"
 html_title = "Blending Evaluation"
-html_static_path = ["_static"]
+# The canonical address of every page (<link rel="canonical">)
+html_baseurl = "https://jcbachmann.github.io/blending-evaluation/"
+# The 404 page of sphinx-notfound-page links its styles and the navigation absolutely, since GitHub Pages serves it at any missing path
+notfound_urls_prefix = "/blending-evaluation/"
 # Files copied to the root of the site as they are: the 3D comparison viewer and its data, written by docs/scripts/make_viewer.py (the
 # docs workflow always runs it; a local build without it has no viewer)
 html_extra_path = ["_generated/extra"] if (Path(__file__).parent / "_generated" / "extra").is_dir() else []

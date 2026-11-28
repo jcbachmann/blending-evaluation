@@ -1,9 +1,11 @@
 """Run the code examples of the documentation site (docs/examples/*.py) and fail if any of them fails.
 
-Every example is a standalone script that the pages include. It runs as a subprocess from the repository root with the non-interactive
-matplotlib backend (MPLBACKEND=Agg) and the environment variable DOCS_FIGURES_DIR pointing to docs/_generated/figures, where examples save
-the figures the pages show. What an example prints goes to docs/_generated/output/<example>.txt, which the pages include as its output, so
-run this before building the site. Usage, from the repository root:
+Every example is a standalone script that the pages include. It runs as a subprocess from the repository root through a small bootstrap
+that sets the non-interactive matplotlib backend and replaces plt.show with saving every open figure to docs/_generated/figures. An example
+that shows figures runs twice, with the light and with the dark style of figure_style.py, and saves `<example>.png` and
+`<example>-dark.png` (further figures of the same example as `<example>-2.png` and so on). What the first run prints goes to
+docs/_generated/output/<example>.txt, which the pages include as its output, so run this before building the site. Usage, from the
+repository root:
 
     uv run python docs/scripts/run_examples.py            # all examples
     uv run python docs/scripts/run_examples.py chevron    # only the examples whose file name contains one of the arguments
@@ -18,20 +20,55 @@ import sys
 import time
 from pathlib import Path
 
-DOCS = Path(__file__).resolve().parents[1]
+SCRIPTS = Path(__file__).resolve().parent
+DOCS = SCRIPTS.parent
 EXAMPLES = DOCS / "examples"
 FIGURES = DOCS / "_generated" / "figures"
 OUTPUT = DOCS / "_generated" / "output"
 REPOSITORY = DOCS.parent
 
+# Runs an example as __main__ in the light or the dark style, with a plt.show that saves the open figures instead of showing them
+BOOTSTRAP = """
+import runpy, sys
+from pathlib import Path
 
-def run(example: Path, timeout: float) -> tuple[bool, float, str, str]:
-    """Run one example; returns whether it succeeded, its duration in seconds, what it printed (stdout) and its errors (stderr)."""
-    environment = os.environ | {"MPLBACKEND": "Agg", "DOCS_FIGURES_DIR": str(FIGURES), "PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+example, theme_name, scripts, figures = sys.argv[1:5]
+sys.path[0] = scripts
+import figure_style
+
+sys.path[0] = str(Path(example).parent)  # as when the example runs as a script
+
+theme = figure_style.THEMES[theme_name]
+figure_style.style(theme)
+shown = 0
+
+
+def show(*args, **kwargs):
+    global shown
+    for number in plt.get_fignums():
+        shown += 1
+        name = Path(example).stem + ("" if shown == 1 else f"-{shown}")
+        figure_style.save(plt.figure(number), Path(figures), name, theme)
+
+
+plt.show = show
+sys.argv = [example]
+runpy.run_path(example, run_name="__main__")
+"""
+
+
+def run(example: Path, theme: str, timeout: float) -> tuple[bool, float, str, str]:
+    """Run one example in a theme; returns whether it succeeded, its duration in seconds, what it printed (stdout) and its errors (stderr)."""
+    environment = os.environ | {"PYTHONUNBUFFERED": "1", "PYTHONIOENCODING": "utf-8"}
     start = time.perf_counter()
     try:
         result = subprocess.run(  # noqa: S603 (the scripts of this repository)
-            [sys.executable, str(example)],
+            [sys.executable, "-c", BOOTSTRAP, str(example), theme, str(SCRIPTS), str(FIGURES)],
             cwd=REPOSITORY,
             env=environment,
             capture_output=True,
@@ -61,8 +98,11 @@ def main() -> int:
 
     failed = []
     for example in examples:
-        ok, duration, output, errors = run(example, args.timeout)
+        ok, duration, output, errors = run(example, "light", args.timeout)
         (OUTPUT / f"{example.stem}.txt").write_text(output, encoding="utf-8")
+        if ok and "plt.show()" in example.read_text(encoding="utf-8"):
+            ok, dark_duration, _, errors = run(example, "dark", args.timeout)  # the same figures in the dark style; the output is the same
+            duration += dark_duration
         print(f"{'ok    ' if ok else 'FAILED'} {example.relative_to(REPOSITORY)} ({duration:.1f} s)", flush=True)
         shown = output + errors if not ok or not args.quiet else ""
         if shown.strip():

@@ -1,0 +1,3 @@
+# The examples are shown in the code blocks of the documentation site, which are about 88 characters wide
+extend = "../../pyproject.toml"
+line-length = 88

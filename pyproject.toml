@@ -37,6 +37,7 @@ docs = [
     "myst-parser",
     "furo",
     "sphinx-copybutton",
+    "sphinx-notfound-page",
 ]
 
 [tool.uv]

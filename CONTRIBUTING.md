@@ -20,7 +20,7 @@ Continuous integration runs these for every pull request, the tests on Linux, Wi
 ```bash
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy libraries apps
+uv run mypy libraries apps docs/scripts
 uv run pytest
 ```
 
@@ -30,8 +30,10 @@ reason in a comment on the same line.
 ## Documentation
 
 The site in `docs/` (Sphinx with MyST Markdown) is built and published on GitHub Pages by `.github/workflows/docs.yml`. Every code example
-is a script in `docs/examples` that the build runs, and the figures and the data of the 3D viewer are generated, not committed;
-[docs/README.md](docs/README.md) shows how to build the site locally.
+is a script in `docs/examples` that the build runs (formatted at 88 characters, the width of the site's code blocks, by
+`docs/examples/ruff.toml`), and the figures and the data of the 3D viewer are generated, not committed;
+[docs/README.md](docs/README.md) shows how to build the site locally. The repository publishes the site through GitHub Actions (Settings →
+Pages → Source "GitHub Actions"): every push to `master` and every manual run of the workflow on `master` deploys the site it built.
 
 ## Commits and pull requests
 
