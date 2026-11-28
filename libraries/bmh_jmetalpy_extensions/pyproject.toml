@@ -28,3 +28,7 @@ Issues = "https://github.com/jcbachmann/blending-evaluation/issues"
 [build-system]
 requires = ["uv_build>=0.11.3,<0.14"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# the tests stay in the source distribution, the installed wheel leaves them out
+wheel-exclude = ["**/test", "**/tests"]
