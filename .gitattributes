@@ -1,0 +1,6 @@
+# Normalize line endings to LF in the repository and in checkouts, also on Windows
+* text=auto eol=lf
+
+# Generated files, collapsed in GitHub diffs and left out of the language statistics
+uv.lock linguist-generated=true
+*.pyi linguist-generated=true
