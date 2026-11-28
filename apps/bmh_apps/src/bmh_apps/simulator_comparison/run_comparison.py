@@ -301,7 +301,8 @@ def write_particles(file: Path, particles: dict, method: str, expected: int) -> 
 
 def write_inputs(out: Path) -> None:
     for pattern in PATTERNS:
-        data = make_material_deposition(pattern).data  # type: ignore[attr-defined]  # possible bug: MaterialDeposition has no data attribute (point_drops()?)
+        # the material portions with the stacker position of their timestamps, for the viewer
+        data = make_material_deposition(pattern).point_drops()
         # Enough samples to show every pass of the stacker
         steps = min(len(data), max(1000, 8 * parse_pattern(pattern)[1]))
         sample = data.iloc[np.linspace(0, len(data) - 1, steps).astype(int)]
