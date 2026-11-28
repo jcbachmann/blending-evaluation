@@ -23,6 +23,7 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/jcbachmann/blending-evaluation"
 Repository = "https://github.com/jcbachmann/blending-evaluation"
+Issues = "https://github.com/jcbachmann/blending-evaluation/issues"
 
 [build-system]
 requires = ["uv_build>=0.11.3,<0.14"]

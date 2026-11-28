@@ -26,6 +26,7 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/jcbachmann/blending-evaluation"
 Repository = "https://github.com/jcbachmann/blending-evaluation"
+Issues = "https://github.com/jcbachmann/blending-evaluation/issues"
 
 [project.optional-dependencies]
 dev = ["pybind11-stubgen"]

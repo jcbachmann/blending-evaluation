@@ -1,0 +1,40 @@
+# Contributing
+
+## Development environment
+
+The repository is a [uv](https://docs.astral.sh/uv/) workspace of the packages in `libraries/` and `apps/`. Python 3.12 or later and a
+C++ compiler with CMake are needed, since `blending_simulator_lib` builds the Python bindings of the
+[blending simulator](https://github.com/jcbachmann/blending-simulation).
+
+```bash
+uv sync --locked --all-extras --dev
+```
+
+This installs every package except `bmh_ml`, as continuous integration does; `uv sync --locked --all-packages --dev` adds `bmh_ml` with
+TensorFlow (the tests that need TensorFlow are skipped without it).
+
+## Checks
+
+Continuous integration runs these on Linux, Windows and macOS for every pull request; run them before committing:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
+```
+
+`uv run ruff check --fix .` and `uv run ruff format .` fix most findings.
+
+## Commits and pull requests
+
+* Keep `master` linear: rebase onto `master` instead of merging it into a branch.
+* Write each commit message as one imperative line that says what the commit does, for example
+  `Compare batch and single evaluations on the deterministic cone simulation`.
+* Add or update tests with every change of behavior, and keep `uv.lock` in sync with the `pyproject.toml` files (`uv lock`).
+
+## Releases
+
+All packages share one version. A release commit sets it in every `pyproject.toml` (`Bump versions to X`), and pushing the tag `vX`
+on it builds the wheels and source distributions, publishes `bmh`, `bmh_jmetalpy_extensions` and `blending_simulator_lib` to PyPI and
+creates the GitHub release (`.github/workflows/release.yml`). The next commit sets the development version of the next patch release
+(after `2026.2.1` comes `2026.2.2.dev0`).
