@@ -37,7 +37,8 @@ passes, remove it from the list.
 
 ## Releases
 
-All packages share one version. A release commit sets it in every `pyproject.toml` (`Bump versions to X`), and pushing the tag `vX`
-on it builds the wheels and source distributions, publishes `bmh`, `bmh_jmetalpy_extensions` and `blending_simulator_lib` to PyPI and
-creates the GitHub release (`.github/workflows/release.yml`). The next commit sets the development version of the next patch release
+All packages share one version. A release commit sets it in every `pyproject.toml` and adds its section `## X (date)` with the changes
+since the last release to [CHANGELOG.md](CHANGELOG.md) (`Bump versions to X`). Pushing the tag `vX` on it builds the wheels and source
+distributions, publishes `bmh`, `bmh_jmetalpy_extensions` and `blending_simulator_lib` to PyPI and creates the GitHub release with that
+section as its notes (`.github/workflows/release.yml`); without the section the workflow stops before publishing. The next commit sets the development version of the next patch release
 (after `2026.2.1` comes `2026.2.2.dev0`).
